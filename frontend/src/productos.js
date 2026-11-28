@@ -17,10 +17,12 @@ export function categoriaCanonica(valor) {
   return categorias.find(opcion => normalizarTexto(opcion) === clave) || texto
 }
 
+// Misma estructura que guarda el administrador: 4 imágenes por producto, todas
+// con la foto propia del producto (la principal se repite en `imagen`).
 export const productosIniciales = [
-  { id: '1', nombre: 'Capuccino', descripcion: 'Espresso con leche y una suave capa de espuma.', categoria: 'Café', precio: 3800, stock: 20, imagen: capuccino, imagenes: [capuccino, macchiato, mocha] },
-  { id: '2', nombre: 'Mocha', descripcion: 'Café con chocolate y leche.', categoria: 'Café', precio: 4200, stock: 0, imagen: mocha, imagenes: [mocha, capuccino] },
-  { id: '3', nombre: 'Macchiato', descripcion: 'Espresso intenso con un delicado toque de espuma de leche.', categoria: 'Café', precio: 3500, stock: 15, imagen: macchiato, imagenes: [macchiato, capuccino] },
+  { id: '1', nombre: 'Capuccino', descripcion: 'Espresso con leche y una suave capa de espuma.', categoria: 'Café', precio: 3800, stock: 20, imagen: capuccino, imagenes: [capuccino, capuccino, capuccino, capuccino] },
+  { id: '2', nombre: 'Mocha', descripcion: 'Café con chocolate y leche.', categoria: 'Café', precio: 4200, stock: 0, imagen: mocha, imagenes: [mocha, mocha, mocha, mocha] },
+  { id: '3', nombre: 'Macchiato', descripcion: 'Espresso intenso con un delicado toque de espuma de leche.', categoria: 'Café', precio: 3500, stock: 15, imagen: macchiato, imagenes: [macchiato, macchiato, macchiato, macchiato] },
 ]
 export const moneda = { codigo: 'CLP', nombre: 'Pesos chilenos' }
 export const pesos = new Intl.NumberFormat('es-CL', { style: 'currency', currency: moneda.codigo })
@@ -54,6 +56,46 @@ export function priorizarProductosIniciales(lista) {
     ...nombresProductosIniciales.map(nombre => lista.find(producto => producto.nombre === nombre)).filter(Boolean),
     ...lista.filter(producto => !nombresProductosIniciales.includes(producto.nombre)),
   ]
+}
+
+// Selección fija de la portada, en el orden en que deben aparecer.
+// Se aceptan variantes de escritura porque el catálogo mezcla nombres con y sin tilde.
+const NOMBRES_DESTACADOS = [
+  ['cafe bombon condensado', 'café bombón condensado'],
+  ['capuccino', 'cappuccino', 'capuchino'],
+  ['macchiato'],
+]
+
+function normalizarNombre(texto) {
+  return String(texto ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+}
+
+/**
+ * Trío de la portada: cafés bombón, capuccino y macchiato, siempre que estén
+ * activos y con stock. Si el catálogo aún no tiene alguno, se completa con otros
+ * productos comprables para que la sección nunca quede incompleta.
+ */
+export function productosDestacados(lista, cantidad = 3) {
+  const disponibles = lista.filter(producto => estadoProducto(producto).disponible)
+  const elegidos = []
+  const clave = producto => producto.id || producto.nombre
+  const agregar = producto => {
+    if (producto && elegidos.length < cantidad && !elegidos.some(actual => clave(actual) === clave(producto))) {
+      elegidos.push(producto)
+    }
+  }
+
+  NOMBRES_DESTACADOS.forEach(alias => {
+    const nombres = alias.map(normalizarNombre)
+    agregar(disponibles.find(producto => nombres.includes(normalizarNombre(producto.nombre))))
+  })
+  disponibles.forEach(agregar)
+
+  return elegidos
 }
 
 // Direcciones de la red local (localhost, 127.x, 10.x, 192.168.x, 172.16-31.x).

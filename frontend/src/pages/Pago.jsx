@@ -7,6 +7,7 @@ import { EVENTO_PRODUCTOS } from '../services/productos'
 import EstadoOrden from '../components/EstadoOrden'
 import './Pago.css'
 import { mapearErroresPedidoBackend, validarDatosEntrega } from '../utils/checkout'
+import { COMUNAS_RM } from '../datos/comunasRM'
 
 function mensajeLinea(linea) {
   if (linea?.mensaje) return linea.mensaje
@@ -208,7 +209,12 @@ function Pago() {
             {errores.direccion && <span className="compra-error" role="alert">{errores.direccion}</span>}
           </label>
           <label>Comuna
-            <input name="comuna" type="text" autoComplete="address-level2" value={formulario.comuna} onChange={cambiar} className={errores.comuna ? 'input-error' : ''} />
+            <select name="comuna" autoComplete="address-level2" value={formulario.comuna} onChange={cambiar} className={errores.comuna ? 'input-error' : ''}>
+              <option value="">Selecciona una comuna</option>
+              {COMUNAS_RM.map(comuna => (
+                <option key={comuna} value={comuna}>{comuna}</option>
+              ))}
+            </select>
             {errores.comuna && <span className="compra-error" role="alert">{errores.comuna}</span>}
           </label>
         </div>

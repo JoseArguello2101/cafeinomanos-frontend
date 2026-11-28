@@ -32,7 +32,45 @@ function Mensaje({ mensaje, varianteTarjeta = false }) {
   )
 }
 
-function AgregarAlCarrito({ producto, compacto = false, rapido = false, children }) {
+/** Selector +/- reutilizable: el input conserva la validación original. */
+function ControlCantidad({ producto, cantidad, onChange, deshabilitado }) {
+  const cantidadActual = Number(cantidad) || 1
+  return (
+    <div className="catalogo-cantidad" role="group" aria-label={`Cantidad de ${producto.nombre}`}>
+      <button
+        type="button"
+        className="catalogo-cantidad-boton"
+        onClick={() => onChange(Math.max(1, cantidadActual - 1))}
+        disabled={deshabilitado || cantidadActual <= 1}
+        aria-label={`Disminuir cantidad de ${producto.nombre}`}
+      >
+        -
+      </button>
+      <input
+        id={`cant-${producto.id}`}
+        className="catalogo-cantidad-input"
+        type="number"
+        min="1"
+        max={producto.stock}
+        value={cantidad}
+        onChange={evento => onChange(evento.target.value)}
+        disabled={deshabilitado}
+        aria-label={`Cantidad de ${producto.nombre}`}
+      />
+      <button
+        type="button"
+        className="catalogo-cantidad-boton"
+        onClick={() => onChange(Math.min(producto.stock, cantidadActual + 1))}
+        disabled={deshabilitado || cantidadActual >= producto.stock}
+        aria-label={`Aumentar cantidad de ${producto.nombre}`}
+      >
+        +
+      </button>
+    </div>
+  )
+}
+
+function AgregarAlCarrito({ producto, compacto = false, rapido = false, controlCantidad = false, children }) {
   // En el catálogo el control se integra en el pie de la tarjeta; las demás vistas conservan su presentación.
   const varianteTarjeta = compacto && !rapido
   const [cantidad, setCantidad] = useState(1)
@@ -105,42 +143,15 @@ function AgregarAlCarrito({ producto, compacto = false, rapido = false, children
   }
 
   if (varianteTarjeta) {
-    const cantidadActual = Number(cantidad) || 1
     return (
       <div className="catalogo-comprar">
         <form className="catalogo-comprar-form" onSubmit={manejarEnvio}>
-          {/* El input mantiene la validación original; los botones solo cambian su valor. */}
-          <div className="catalogo-cantidad" role="group" aria-label={`Cantidad de ${producto.nombre}`}>
-            <button
-              type="button"
-              className="catalogo-cantidad-boton"
-              onClick={() => validarYCambiarCantidad(Math.max(1, cantidadActual - 1))}
-              disabled={cargando || cantidadActual <= 1}
-              aria-label={`Disminuir cantidad de ${producto.nombre}`}
-            >
-              -
-            </button>
-            <input
-              id={`cant-${producto.id}`}
-              className="catalogo-cantidad-input"
-              type="number"
-              min="1"
-              max={producto.stock}
-              value={cantidad}
-              onChange={evento => validarYCambiarCantidad(evento.target.value)}
-              disabled={cargando}
-              aria-label={`Cantidad de ${producto.nombre}`}
-            />
-            <button
-              type="button"
-              className="catalogo-cantidad-boton"
-              onClick={() => validarYCambiarCantidad(Math.min(producto.stock, cantidadActual + 1))}
-              disabled={cargando || cantidadActual >= producto.stock}
-              aria-label={`Aumentar cantidad de ${producto.nombre}`}
-            >
-              +
-            </button>
-          </div>
+          <ControlCantidad
+            producto={producto}
+            cantidad={cantidad}
+            onChange={validarYCambiarCantidad}
+            deshabilitado={cargando}
+          />
           <button type="submit" className="catalogo-boton" disabled={cargando || cantidad === ''}>
             {cargando ? 'Agregando…' : 'Añadir al carro'}
           </button>
@@ -166,7 +177,14 @@ function AgregarAlCarrito({ producto, compacto = false, rapido = false, children
   return (
     <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
       <form onSubmit={manejarEnvio} style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-        {!rapido && (
+        {!rapido && (controlCantidad ? (
+          <ControlCantidad
+            producto={producto}
+            cantidad={cantidad}
+            onChange={validarYCambiarCantidad}
+            deshabilitado={cargando}
+          />
+        ) : (
           <>
             <label style={{ fontSize: '12px', fontWeight: 'bold' }} htmlFor={`cant-${producto.id}`}>
               Cant:
@@ -190,7 +208,7 @@ function AgregarAlCarrito({ producto, compacto = false, rapido = false, children
               }}
             />
           </>
-        )}
+        ))}
         <button type="submit" disabled={cargando || (!rapido && cantidad === '')} style={estiloBoton}>
           {cargando ? 'Agregando…' : rapido ? 'Añadir a carrito' : 'Agregar al carrito'}
         </button>

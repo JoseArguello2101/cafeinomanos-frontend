@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import heroImage from '../assets/hero.png';
-import { useProductos, priorizarProductosIniciales } from '../productos';
+import { useProductos, productosDestacados } from '../productos';
 import { useContenidos } from '../contenidos';
 import TarjetaProducto from '../components/TarjetaProducto';
 import '../inicio.css';
@@ -13,7 +13,7 @@ function Inicio() {
   const contenido = contenidos.inicio;
   // Se reutiliza el producto normalizado: la tarjeta del catálogo ya muestra
   // precio, stock, compra y estado (agotado) con la misma lógica.
-  const productos = priorizarProductosIniciales(inventario).slice(0, 3);
+  const productos = productosDestacados(inventario, 3);
   const destino = contenido.boton_url || '/catalogo';
   const boton = /^https?:\/\//.test(destino)
     ? <a href={destino} className="btn btn-primary btn-hero">{contenido.boton_texto}</a>
