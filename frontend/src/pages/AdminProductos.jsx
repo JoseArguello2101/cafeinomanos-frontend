@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import AdminNav from '../components/AdminNav'
 import { useSearchParams } from 'react-router-dom'
 import { useProductos, productosIniciales, categorias, pesos, imagenPorProducto } from '../productos'
-import { crearProducto, actualizarProducto, subirImagen, EVENTO_PRODUCTOS } from '../services/productos'
 import ModalAjusteStock from '../components/ModalAjusteStock'
 import './Admin.css'
 import './AdminProductos.css'
+import { crearProducto, actualizarProducto, subirImagen, cambiarEstadoProducto, EVENTO_PRODUCTOS } from '../services/productos'
 
 const imagenesVacias = () => ['', '', '', '']
 
@@ -18,6 +18,7 @@ const vacio = {
   moneda: 'CLP',
   stock_reservado: 0,
   imagenes: imagenesVacias(),
+  imagenes_alt: imagenesVacias(),
 }
 
 function aImagenes(producto) {
@@ -25,6 +26,10 @@ function aImagenes(producto) {
   const principal = producto?.imagen || guardadas[0] || ''
   const lista = guardadas.length ? [...guardadas] : (principal ? [principal] : [])
   return [...lista, ...Array(Math.max(0, 4 - lista.length)).fill('')].slice(0, 6)
+}
+function aImagenesAlt(producto, cantidad) {
+  const guardados = Array.isArray(producto?.imagenes_alt) ? producto.imagenes_alt.map(t => String(t || '')) : []
+  return [...guardados, ...Array(Math.max(0, cantidad - guardados.length)).fill('')].slice(0, cantidad)
 }
 
 export default function AdminProductos({ demo = false }) {
@@ -34,7 +39,11 @@ export default function AdminProductos({ demo = false }) {
   const aplicar = demo ? setDemoProductos : contexto.setProductos
   const [parametros] = useSearchParams()
   const seleccionado = productos.find(producto => String(producto.id) === String(parametros.get('editar')))
-  const [datos, setDatos] = useState(() => seleccionado ? { ...seleccionado, imagenes: aImagenes(seleccionado) } : vacio)
+  const [datos, setDatos] = useState(() => {
+    if (!seleccionado) return vacio
+    const imgs = aImagenes(seleccionado)
+    return { ...seleccionado, imagenes: imgs, imagenes_alt: aImagenesAlt(seleccionado, imgs.length) }
+  })
   const [editando, setEditando] = useState(seleccionado?.id || null)
   const [errores, setErrores] = useState({})
   const [mensaje, setMensaje] = useState('')
@@ -42,6 +51,7 @@ export default function AdminProductos({ demo = false }) {
   const [guardando, setGuardando] = useState(false)
   const [productoAjuste, setProductoAjuste] = useState(null)
   const [subiendo, setSubiendo] = useState(false)
+  const [cambiandoId, setCambiandoId] = useState(null)
   const formulario = useRef(null)
   const aplicado = useRef(false)
   const archivoRef = useRef(null)
@@ -63,16 +73,59 @@ export default function AdminProductos({ demo = false }) {
     if (!demo) window.dispatchEvent(new Event(EVENTO_PRODUCTOS))
     setMensaje(respuesta.message || 'Stock actualizado correctamente.')
   }
+  function esProductoInactivo(producto) {
+    return (
+      producto.estado === 'inactivo' ||
+      producto.activo === false ||
+      (producto.disponible === false && Number(producto.stock) > 0)
+    )
+  }
 
+  async function alternarDisponibilidad(producto) {
+    if (cambiandoId) return
+    const inactivo = esProductoInactivo(producto)
+    const activar = inactivo
+    setCambiandoId(producto.id)
+    setErrorServidor('')
+    try {
+      let nuevoEstado = activar ? (Number(producto.stock) > 0 ? 'activo' : 'agotado') : 'inactivo'
+      let nuevoDisponible = activar && Number(producto.stock) > 0
+      if (!demo) {
+        const respuesta = await cambiarEstadoProducto(producto.id, activar)
+        nuevoEstado = respuesta.producto.estado || nuevoEstado
+        nuevoDisponible = Boolean(respuesta.producto.disponible)
+        setMensaje(respuesta.message || `Producto ${activar ? 'reactivado' : 'desactivado'}.`)
+      } else {
+        setMensaje(`${producto.nombre}: producto ${activar ? 'reactivado' : 'desactivado'} en la demostración.`)
+      }
+      aplicar(actual => actual.map(item => (
+        String(item.id) === String(producto.id)
+          ? {
+            ...item,
+            estado: nuevoEstado,
+            activo: activar,
+            disponible: nuevoDisponible,
+            disponibilidad: nuevoDisponible ? 'disponible' : 'agotado',
+          }
+          : item
+      )))
+      if (!demo) window.dispatchEvent(new Event(EVENTO_PRODUCTOS))
+    } catch (error) {
+      setErrorServidor(error.message)
+    } finally {
+      setCambiandoId(null)
+    }
+  }
   useEffect(() => {
     if (aplicado.current || !seleccionado) return
     aplicado.current = true
-    setDatos({ ...seleccionado, imagenes: aImagenes(seleccionado) })
+    const imgs = aImagenes(seleccionado)
+    setDatos({ ...seleccionado, imagenes: imgs, imagenes_alt: aImagenesAlt(seleccionado, imgs.length) })
     setEditando(seleccionado.id)
   }, [seleccionado])
 
   function limpiar() {
-    setDatos({ ...vacio, imagenes: imagenesVacias() })
+    setDatos({ ...vacio, imagenes: imagenesVacias(), imagenes_alt: imagenesVacias() })
     setEditando(null)
     setErrores({})
     setErrorServidor('')
@@ -80,7 +133,8 @@ export default function AdminProductos({ demo = false }) {
 
   function editar(producto) {
     limpiar()
-    setDatos({ ...producto, imagenes: aImagenes(producto) })
+    const imgs = aImagenes(producto)
+    setDatos({ ...producto, imagenes: imgs, imagenes_alt: aImagenesAlt(producto, imgs.length) })
     setEditando(producto.id)
     setMensaje('')
     formulario.current.querySelector('[name="nombre"]').focus()
@@ -90,18 +144,30 @@ export default function AdminProductos({ demo = false }) {
   function actualizarImagen(indice, valor) {
     setDatos(actual => ({
       ...actual,
-      imagenes: actual.imagenes.map((imagen, i) => i === indice ? valor : imagen),
+      imagenes: actual.imagenes.map((imagen, i) => (i === indice ? valor : imagen)),
+    }))
+  }
+
+  function actualizarImagenAlt(indice, valor) {
+    setDatos(actual => ({
+      ...actual,
+      imagenes_alt: actual.imagenes.map((_, i) => (i === indice ? valor : (actual.imagenes_alt?.[i] || ''))),
     }))
   }
 
   function agregarImagen() {
-    setDatos(actual => actual.imagenes.length >= 6 ? actual : { ...actual, imagenes: [...actual.imagenes, ''] })
+    setDatos(actual => actual.imagenes.length >= 6 ? actual : {
+      ...actual,
+      imagenes: [...actual.imagenes, ''],
+      imagenes_alt: [...(actual.imagenes_alt || []), ''],
+    })
   }
 
   function quitarImagen(indice) {
     setDatos(actual => actual.imagenes.length <= 4 ? actual : {
       ...actual,
       imagenes: actual.imagenes.filter((_, i) => i !== indice),
+      imagenes_alt: (actual.imagenes_alt || []).filter((_, i) => i !== indice),
     })
   }
 
@@ -189,6 +255,13 @@ export default function AdminProductos({ demo = false }) {
       return
     }
 
+    const paresImagenes = datos.imagenes
+      .map((imagen, indice) => ({
+        url: String(imagen || '').trim(),
+        alt: String(datos.imagenes_alt?.[indice] || '').trim(),
+      }))
+      .filter(item => item.url)
+
     const producto = {
       ...datos,
       id: editando || crypto.randomUUID(),
@@ -198,8 +271,9 @@ export default function AdminProductos({ demo = false }) {
       stock: Number(datos.stock),
       moneda: datos.moneda || 'CLP',
       stock_reservado: Number(datos.stock_reservado) || 0,
-      imagenes: imagenes.filter(Boolean),
-      imagen: imagenes.find(Boolean) || '',
+      imagenes: paresImagenes.map(item => item.url),
+      imagenes_alt: paresImagenes.map(item => item.alt),
+      imagen: paresImagenes[0]?.url || '',
     }
     setGuardando(true)
     setErrorServidor('')
@@ -217,6 +291,7 @@ export default function AdminProductos({ demo = false }) {
           moneda: producto.moneda,
           stock_reservado: producto.stock_reservado,
           imagenes: producto.imagenes,
+          imagenes_alt: producto.imagenes_alt,
           imagen_url: producto.imagen,
         }
         const guardado = editando ? await actualizarProducto(editando, payload) : await crearProducto(payload)
@@ -225,9 +300,11 @@ export default function AdminProductos({ demo = false }) {
           categoria: guardado.categoria || producto.categoria,
           imagen: guardado.imagen || producto.imagen,
           imagenes: guardado.imagenes?.length ? guardado.imagenes : producto.imagenes,
+          imagenes_alt: guardado.imagenes_alt?.length ? guardado.imagenes_alt : producto.imagenes_alt,
           moneda: guardado.moneda || producto.moneda,
           stock_reservado: guardado.stock_reservado ?? producto.stock_reservado,
         }
+
         aplicar(actual => editando ? actual.map(elemento => elemento.id === editando ? item : elemento) : [...actual, item])
         setMensaje(`${item.nombre}: producto ${editando ? 'actualizado' : 'registrado'} correctamente.`)
       }
@@ -278,6 +355,16 @@ export default function AdminProductos({ demo = false }) {
               <button type="button" disabled={subiendo} aria-label={`Subir archivo para la imagen ${indice + 1}`} onClick={() => elegirArchivo(indice)}>{subiendo ? 'Subiendo…' : 'Subir archivo'}</button>
               {datos.imagenes.length > 4 && <button type="button" aria-label={`Quitar imagen ${indice + 1}`} onClick={() => quitarImagen(indice)}>Quitar</button>}
             </div>
+            <input
+              id={`producto-imagen-alt-${indice + 1}`}
+              name={`imagen-alt-${indice + 1}`}
+              type="text"
+              maxLength={150}
+              placeholder={`Texto alternativo de la imagen ${indice + 1} (opcional)`}
+              aria-label={`Texto alternativo de la imagen ${indice + 1}`}
+              value={datos.imagenes_alt?.[indice] || ''}
+              onChange={evento => actualizarImagenAlt(indice, evento.target.value)}
+            />
             {errores[`imagen-${indice + 1}`] && <span className="producto-error" id={`producto-error-imagen-${indice + 1}`}>{errores[`imagen-${indice + 1}`]}</span>}
             {imagen && !errores[`imagen-${indice + 1}`] && <img className="producto-preview" src={imagen} alt={`Vista previa de la imagen ${indice + 1}`} onError={evento => { evento.currentTarget.onerror = null; evento.currentTarget.src = imagenPorProducto(datos) }} />}
           </div>)}
@@ -300,30 +387,50 @@ export default function AdminProductos({ demo = false }) {
                   onError={evento => { evento.currentTarget.onerror = null; evento.currentTarget.src = imagenPorProducto(producto) }}
                 />
               )}
-              <div>
-                <small>{producto.categoria}</small>
-                <h3>{producto.nombre}</h3>
-                <p>{producto.descripcion}</p>
-                <strong>{pesos.format(producto.precio)}</strong>
-                <p>{producto.stock === 0 ? 'Sin stock' : `${producto.stock} unidades disponibles`}</p>
-                <div className="producto-resumen-acciones">
-                  <button
-                    type="button"
-                    aria-label={`Editar producto ${producto.nombre}`}
-                    onClick={() => editar(producto)}
-                  >
-                    Editar
-                  </button>
-                  <button
-                    type="button"
-                    className="primary"
-                    aria-label={`Ajustar stock de ${producto.nombre}`}
-                    onClick={() => setProductoAjuste(producto)}
-                  >
-                    Ajustar stock
-                  </button>
-                </div>
-              </div>
+              {(() => {
+                const inactivo = esProductoInactivo(producto)
+                return (
+                  <div>
+                    <small>
+                      {producto.categoria} ·{' '}
+                      <span className={`producto-estado-etiqueta ${inactivo ? 'inactivo' : producto.stock === 0 ? 'agotado' : 'activo'}`}>
+                        {inactivo ? 'Inactivo' : producto.stock === 0 ? 'Agotado' : 'Activo'}
+                      </span>
+                    </small>
+                    <h3>{producto.nombre}</h3>
+                    <p>{producto.descripcion}</p>
+                    <strong>{pesos.format(producto.precio)}</strong>
+                    <p>{producto.stock === 0 ? 'Sin stock' : `${producto.stock} unidades disponibles`}</p>
+                    <div className="producto-resumen-acciones">
+                      <button
+                        type="button"
+                        aria-label={`Editar producto ${producto.nombre}`}
+                        onClick={() => editar(producto)}
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        className="primary"
+                        aria-label={`Ajustar stock de ${producto.nombre}`}
+                        onClick={() => setProductoAjuste(producto)}
+                      >
+                        Ajustar stock
+                      </button>
+                      <button
+                        type="button"
+                        disabled={cambiandoId === producto.id}
+                        aria-label={`${inactivo ? 'Reactivar' : 'Desactivar'} producto ${producto.nombre}`}
+                        onClick={() => alternarDisponibilidad(producto)}
+                      >
+                        {cambiandoId === producto.id
+                          ? 'Actualizando…'
+                          : inactivo ? 'Reactivar' : 'Desactivar'}
+                      </button>
+                    </div>
+                  </div>
+                )
+              })()}
             </article>
           ))}
         </div>

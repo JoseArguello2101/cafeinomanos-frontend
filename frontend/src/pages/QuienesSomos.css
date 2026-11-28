@@ -46,6 +46,10 @@
   text-align: center;
 }
 
+.site-shell .quienes-texto--secundario {
+  margin-top: 16px;
+}
+
 .quienes-separador {
   width: 100%;
   max-width: 780px;

@@ -39,6 +39,7 @@ export function normalizarProducto(producto) {
     stock: Number(producto?.stock) || 0,
     imagen: principal || respaldo,
     imagenes: imagenes.length ? imagenes : [respaldo],
+    imagenes_alt: Array.isArray(producto?.imagenes_alt) ? producto.imagenes_alt.map(texto => String(texto || '').trim()) : [],
     moneda: producto?.moneda || 'CLP',
     stock_reservado: Number(producto?.stock_reservado) || 0,
     estado: producto?.estado || '',
@@ -139,6 +140,17 @@ export async function obtenerHistorialStock(id, signal) {
     signal,
   })
   return Array.isArray(resultado?.data) ? resultado.data : []
+}
+
+export async function cambiarEstadoProducto(id, disponible) {
+  const resultado = await solicitar(`/admin/productos/${encodeURIComponent(id)}/desactivar/`, {
+    method: 'PATCH',
+    datos: { disponible: Boolean(disponible) },
+  })
+  if (!resultado?.producto) {
+    throw new Error('El backend no devolvió el estado actualizado del producto.')
+  }
+  return resultado
 }
 
 export async function eliminarProducto(id) {
