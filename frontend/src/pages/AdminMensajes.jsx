@@ -1,194 +1,251 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import AdminNav from '../components/AdminNav'
-import { listarMensajesContacto, obtenerMensajeContacto } from '../services/contacto'
+import { listarMensajesContacto, marcarMensajeLeido } from '../services/contacto'
 import './Admin.css'
+import './AdminMensajes.css'
 
-const DEMO_MENSAJES = [
+// Datos de ejemplo para /demo/admin/mensajes (sin backend).
+const DEMO = [
     {
-        id: 1,
-        nombre: 'Camila Rojas',
-        correo: 'camila@cafe.test',
-        contenido: 'Hola, ¿tienen café en grano de tueste medio disponible para despacho esta semana?',
-        creado_en: '2026-11-26T15:30:00',
+        id: 'demo-1',
+        correo: 'camila.rojas@cafe.test',
+        nombre: 'Camila Andrea Rojas Fuentes',
+        asunto: 'Contacto Web',
+        mensaje: 'Hola, quisiera consultar si hacen despacho a domicilio en la comuna de Providencia y cuál es el pedido mínimo. Gracias.',
+        leido: false,
+        respondido: false,
+        creado_en: '2026-11-27T10:15:00',
     },
     {
-        id: 2,
-        nombre: 'Diego Muñoz',
-        correo: 'diego@cafe.test',
-        contenido: 'Quisiera consultar por precios mayoristas para eventos corporativos en Santiago.',
-        creado_en: '2026-11-25T11:15:00',
+        id: 'demo-2',
+        correo: 'diego.mancilla@cafe.test',
+        nombre: 'Diego Ignacio Mancilla Parada',
+        asunto: 'Contacto Web',
+        mensaje: 'Buenas tardes. El café en grano que compré la semana pasada llegó con la fecha de tostado muy antigua. ¿Podrían revisarlo?',
+        leido: true,
+        respondido: false,
+        creado_en: '2026-11-26T17:42:00',
+    },
+    {
+        id: 'demo-3',
+        correo: 'adrian.chaug@cafe.test',
+        nombre: 'Adrián Felipe Chaug Soto',
+        asunto: 'Contacto Web',
+        mensaje: 'Felicidades por el servicio, el pedido llegó antes de lo estimado y todo en perfecto estado.',
+        leido: true,
+        respondido: true,
+        creado_en: '2026-11-25T09:03:00',
     },
 ]
 
-const formatoFecha = new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeStyle: 'short' })
+const formatoFecha = new Intl.DateTimeFormat('es-CL', {
+    day: '2-digit',
+    month: '2-digit',
+    year: '2-digit',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+})
 
 function formatearFecha(valor) {
-    if (!valor) return 'Fecha no disponible'
+    if (!valor) return ''
     const fecha = new Date(valor)
-    return Number.isNaN(fecha.getTime()) ? String(valor) : formatoFecha.format(fecha)
+    return Number.isNaN(fecha.getTime()) ? '' : formatoFecha.format(fecha)
 }
 
-export default function AdminMensajes({ demo = false, tema = 'claro' }) {
-    const [cuenta] = useState(() => JSON.parse(localStorage.getItem('usuario') || '{}'))
-    const demostracion = demo || cuenta.demo === true
-    const [mensajes, setMensajes] = useState(() => (demostracion ? DEMO_MENSAJES : []))
-    const [cargando, setCargando] = useState(!demostracion)
-    const [errorServidor, setErrorServidor] = useState('')
-    const [revision, setRevision] = useState(0)
+function normalizarTexto(valor) {
+    return String(valor || '').toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+}
 
-    const [seleccionado, setSeleccionado] = useState(null)
-    const [cargandoDetalle, setCargandoDetalle] = useState(false)
-    const [errorDetalle, setErrorDetalle] = useState('')
+export default function AdminMensajes({ demo = false, tema }) {
+    const [mensajes, setMensajes] = useState(demo ? DEMO : [])
+    const [cargando, setCargando] = useState(!demo)
+    const [error, setError] = useState('')
+    const [filtro, setFiltro] = useState('todos')
+    const [busqueda, setBusqueda] = useState('')
+    const [abierto, setAbierto] = useState(null)
+    const [procesando, setProcesando] = useState(null)
+    const [aviso, setAviso] = useState(null)
+    const contadorAviso = useRef(0)
     const dialogo = useRef(null)
-    const origenFoco = useRef(null)
+
+    // Consulta al backend; el estado solo se actualiza cuando llega la respuesta.
+    const pedir = useCallback(signal => {
+        listarMensajesContacto(signal)
+            .then(lista => { setMensajes(lista); setError('') })
+            .catch(problema => { if (problema.name !== 'AbortError') setError(problema.message) })
+            .finally(() => { if (!signal?.aborted) setCargando(false) })
+    }, [])
+
+    // Botón "Actualizar": vuelve a consultar (en demo restablece los ejemplos).
+    function cargar() {
+        if (demo) { setMensajes(DEMO); return }
+        setCargando(true)
+        setError('')
+        pedir()
+    }
+
+    // Aviso flotante: se renueva en cada confirmación y se retira solo a los 3 segundos.
+    function notificar(texto) {
+        contadorAviso.current += 1
+        setAviso({ id: contadorAviso.current, texto })
+    }
 
     useEffect(() => {
-        if (demostracion) return undefined
-        const controlador = new AbortController()
-        listarMensajesContacto(controlador.signal)
-            .then(lista => {
-                setMensajes(lista)
-                setErrorServidor('')
-            })
-            .catch(error => {
-                if (error.name !== 'AbortError') setErrorServidor(error.message)
-            })
-            .finally(() => {
-                if (!controlador.signal.aborted) setCargando(false)
-            })
-        return () => controlador.abort()
-    }, [demostracion, revision])
+        if (!aviso) return undefined
+        const temporizador = setTimeout(() => setAviso(null), 3000)
+        return () => clearTimeout(temporizador)
+    }, [aviso])
 
-    async function verDetalle(mensaje, evento) {
-        origenFoco.current = evento?.currentTarget || null
-        setErrorDetalle('')
-        setSeleccionado(mensaje)
-        dialogo.current?.showModal()
-        if (demostracion || !mensaje?.id) return
-
-        setCargandoDetalle(true)
+    // Marca un mensaje como leído; en demo el cambio se aplica solo a la lista local.
+    async function marcarLeido(mensaje) {
+        if (procesando) return
+        setProcesando(mensaje.id)
         try {
-            const detalle = await obtenerMensajeContacto(mensaje.id)
-            setSeleccionado(detalle)
-        } catch (error) {
-            setErrorDetalle(error.message || 'No se pudo cargar el detalle del mensaje.')
+            if (!demo) await marcarMensajeLeido(mensaje.id)
+            setMensajes(actuales => actuales.map(item => item.id === mensaje.id ? { ...item, leido: true } : item))
+            setAbierto(actual => actual?.id === mensaje.id ? { ...actual, leido: true } : actual)
+            notificar(`Mensaje de ${mensaje.correo} marcado como leído.`)
+        } catch (problema) {
+            notificar(`No se pudo marcar el mensaje como leído: ${problema.message}`)
         } finally {
-            setCargandoDetalle(false)
+            setProcesando(null)
         }
     }
 
+    // Al entrar a la sección se consultan los mensajes recibidos.
+    useEffect(() => {
+        if (demo) return undefined
+        const controlador = new AbortController()
+        pedir(controlador.signal)
+        return () => controlador.abort()
+    }, [demo, pedir])
+
+    // Abre o cierra el diálogo con el mensaje completo.
+    useEffect(() => {
+        if (abierto && !dialogo.current?.open) dialogo.current?.showModal()
+        if (!abierto && dialogo.current?.open) dialogo.current.close()
+    }, [abierto])
+
+    const sinLeer = mensajes.filter(mensaje => !mensaje.leido).length
+    const termino = normalizarTexto(busqueda.trim())
+    const visibles = mensajes.filter(mensaje => {
+        const porEstado = filtro === 'todos' || (filtro === 'sin_leer' ? !mensaje.leido : mensaje.leido)
+        const porTexto = !termino || normalizarTexto(`${mensaje.nombre} ${mensaje.correo}`).includes(termino)
+        return porEstado && porTexto
+    })
+
+    const pestañas = [
+        { clave: 'todos', texto: 'Todos' },
+        { clave: 'sin_leer', texto: `Sin leer (${sinLeer})` },
+        { clave: 'leidos', texto: 'Leídos' },
+    ]
+
     return (
-        <section className="store admin-panel" data-theme={tema} aria-labelledby="mensajes-titulo">
+        <section className="store admin-panel buzon" data-theme={tema} aria-labelledby="buzon-titulo">
             <AdminNav />
-            <header className="admin-cabecera">
+            <header className="admin-cabecera buzon-cabecera">
                 <p className="admin-etiqueta">Paraíso del Café / Administración</p>
-                <h1 id="mensajes-titulo">Mensajes de contacto</h1>
-                <p>Consulta las dudas y mensajes enviados por visitantes y clientes desde el formulario público.</p>
+                <h1 id="buzon-titulo">Buzón</h1>
+                <p>Consultas y mensajes enviados desde el formulario de contacto.</p>
             </header>
 
-            <div className="admin-demo">
-                {demostracion
-                    ? <><strong>Modo demostración.</strong> Mensajes de ejemplo: inicia sesión como administrador conectado para leer los mensajes reales.</>
-                    : <><strong>Mensajes conectados.</strong> Se muestran los registros almacenados desde el formulario de contacto.</>}
+            <div className="buzon-contenido">
+                <div className="buzon-toolbar">
+                    <div className="buzon-tabs" role="tablist" aria-label="Filtrar mensajes">
+                        {pestañas.map(pestaña => (
+                            <button
+                                key={pestaña.clave}
+                                type="button"
+                                role="tab"
+                                aria-selected={filtro === pestaña.clave}
+                                className={`buzon-tab${filtro === pestaña.clave ? ' buzon-tab-activa' : ''}`}
+                                onClick={() => setFiltro(pestaña.clave)}
+                            >
+                                {pestaña.texto}
+                            </button>
+                        ))}
+                    </div>
+
+                    <div className="buzon-herramientas">
+                        <label className="visually-hidden" htmlFor="buzon-buscar">Buscar por nombre o correo</label>
+                        <input
+                            id="buzon-buscar"
+                            className="buzon-buscar"
+                            type="search"
+                            placeholder="Buscar por nombre o correo..."
+                            value={busqueda}
+                            onChange={evento => setBusqueda(evento.target.value)}
+                        />
+                        <button type="button" className="btn buzon-actualizar" onClick={cargar} disabled={cargando} aria-label="Actualizar mensajes">
+                            <svg className="buzon-icono" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                                <path d="M21 3v6h-6" />
+                            </svg>
+                            <span>Actualizar</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div className="buzon-estado" role="status" aria-live="polite">
+                    {error && <p className="buzon-error" role="alert">{error} <button type="button" className="btn" onClick={cargar}>Reintentar</button></p>}
+                    {cargando && <p className="buzon-cargando">Consultando mensajes…</p>}
+                    {!cargando && !error && visibles.length === 0 && <p className="buzon-vacio">No hay mensajes en esta vista.</p>}
+                </div>
+
+                {visibles.length > 0 && (
+                    <ul className="buzon-lista">
+                        {visibles.map(mensaje => (
+                            <li key={mensaje.id || `${mensaje.correo}-${mensaje.creado_en}`} className={`buzon-fila ${mensaje.leido ? 'buzon-fila-leida' : 'buzon-fila-nueva'}`}>
+                                <div className="buzon-remitente">
+                                    {!mensaje.leido && <span className="buzon-punto" aria-hidden="true" />}
+                                    <div className="buzon-detalle">
+                                        <p className="buzon-identidad">
+                                            <strong className="buzon-nombre">{mensaje.nombre || 'Nombre no disponible'}</strong>
+                                            <span className="buzon-correo">{mensaje.correo}</span>
+                                        </p>
+                                        <p className="buzon-vista-previa">{mensaje.mensaje}</p>
+                                    </div>
+                                </div>
+                                <div className="buzon-derecha">
+                                    <span className="buzon-fecha">{formatearFecha(mensaje.creado_en)}</span>
+                                    <div className="buzon-acciones">
+                                        <button type="button" className="btn buzon-ver" onClick={() => setAbierto(mensaje)} aria-label={`Ver mensaje de ${mensaje.correo}`}>
+                                            Ver mensaje
+                                        </button>
+                                        {mensaje.leido
+                                            ? <span className="buzon-leido">✓ Leído</span>
+                                            : (
+                                                <button type="button" className="btn buzon-marcar" onClick={() => marcarLeido(mensaje)} disabled={procesando !== null} aria-busy={procesando === mensaje.id} aria-label={`Marcar mensaje de ${mensaje.correo} como leído`}>
+                                                    {procesando === mensaje.id ? 'Marcando…' : 'Marcar como leído'}
+                                                </button>
+                                            )}
+                                    </div>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                )}
             </div>
 
-            {errorServidor && <p className="alert alert-danger" role="alert">{errorServidor}</p>}
-
-            <div className="admin-lista">
-                <div className="admin-lista-titulo">
-                    <h2>Bandeja de entrada</h2>
-                    <span>{mensajes.length} mensajes</span>
-                    {!demostracion && (
-                        <div className="admin-acciones">
-                            <button
-                                type="button"
-                                className="btn"
-                                disabled={cargando}
-                                onClick={() => { setCargando(true); setRevision(actual => actual + 1) }}
-                            >
-                                Actualizar lista
-                            </button>
-                        </div>
+            <dialog ref={dialogo} className="admin-dialogo buzon-dialogo" aria-labelledby="mensaje-dialogo-titulo" aria-describedby="mensaje-dialogo-texto" onClose={() => setAbierto(null)}>
+                <h2 id="mensaje-dialogo-titulo">Mensaje de contacto</h2>
+                <p className="buzon-dialogo-meta">
+                    <strong>{abierto?.correo}</strong>
+                    <span className="admin-propia">{abierto?.nombre} · {abierto?.asunto}</span>
+                </p>
+                <p id="mensaje-dialogo-texto" className="buzon-dialogo-cuerpo">{abierto?.mensaje}</p>
+                <div className="admin-dialogo-acciones">
+                    <button type="button" className="btn" onClick={() => setAbierto(null)}>Cerrar</button>
+                    {abierto && !abierto.leido && (
+                        <button type="button" className="btn buzon-marcar" onClick={() => marcarLeido(abierto)} disabled={procesando !== null} aria-busy={procesando === abierto.id}>
+                            {procesando === abierto.id ? 'Marcando…' : 'Marcar como leído'}
+                        </button>
                     )}
                 </div>
-
-                {cargando && <p role="status">Cargando mensajes…</p>}
-                {!cargando && !mensajes.length && !errorServidor && <p>No hay mensajes de contacto registrados.</p>}
-
-                {mensajes.length > 0 && (
-                    <div className="table-responsive" role="region" aria-label="Tabla de mensajes de contacto" tabIndex={0}>
-                        <table className="table align-middle mb-0">
-                            <thead>
-                                <tr>
-                                    <th scope="col">Nombre</th>
-                                    <th scope="col">Correo</th>
-                                    <th scope="col">Fecha de recepción</th>
-                                    <th scope="col">Resumen</th>
-                                    <th scope="col">Acciones</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {mensajes.map(item => {
-                                    const texto = item.contenido || item.mensaje || ''
-                                    const resumen = texto.length > 70 ? `${texto.slice(0, 70)}…` : texto
-                                    return (
-                                        <tr key={item.id}>
-                                            <th scope="row">{item.nombre}</th>
-                                            <td>{item.correo}</td>
-                                            <td>{formatearFecha(item.creado_en)}</td>
-                                            <td>{resumen}</td>
-                                            <td>
-                                                <button
-                                                    type="button"
-                                                    className="btn btn-sm"
-                                                    aria-label={`Ver mensaje de ${item.nombre}`}
-                                                    onClick={evento => verDetalle(item, evento)}
-                                                >
-                                                    Ver mensaje
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    )
-                                })}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
-            </div>
-
-            <dialog
-                ref={dialogo}
-                className="admin-dialogo"
-                aria-labelledby="mensaje-dialogo-titulo"
-                onClose={() => { setSeleccionado(null); setErrorDetalle(''); origenFoco.current?.focus() }}
-            >
-                <p className="admin-etiqueta">Detalle de contacto</p>
-                <h2 id="mensaje-dialogo-titulo">{seleccionado?.nombre || 'Mensaje'}</h2>
-
-                {errorDetalle && <p className="alert alert-danger" role="alert">{errorDetalle}</p>}
-                {cargandoDetalle ? (
-                    <p role="status">Consultando detalle completo…</p>
-                ) : seleccionado && (
-                    <dl className="admin-detalle">
-                        <dt>Nombre</dt>
-                        <dd>{seleccionado.nombre}</dd>
-                        <dt>Correo</dt>
-                        <dd><a href={`mailto:${seleccionado.correo}`}>{seleccionado.correo}</a></dd>
-                        <dt>Fecha de recepción</dt>
-                        <dd>{formatearFecha(seleccionado.creado_en)}</dd>
-                        <dt>Contenido completo</dt>
-                        <dd style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-                            {seleccionado.contenido || seleccionado.mensaje}
-                        </dd>
-                    </dl>
-                )}
-
-                <div className="admin-dialogo-acciones">
-                    <button type="button" className="btn btn-outline-secondary" onClick={() => dialogo.current?.close()}>
-                        Cerrar
-                    </button>
-                </div>
             </dialog>
+
+            {aviso && <div className="buzon-toast" role="status" aria-live="polite">{aviso.texto}</div>}
         </section>
     )
 }

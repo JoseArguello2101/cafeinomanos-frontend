@@ -7,7 +7,8 @@ export default function AdminNav() {
     <NavLink to={base} end>Usuarios</NavLink>
     <NavLink to={`${base}/productos`}>Productos</NavLink>
     <NavLink to={`${base}/contenidos`}>Contenidos</NavLink>
-    <NavLink to={`${base}/mensajes`}>Mensajes</NavLink>
+    {/* Buzón del formulario público de contacto */}
+    <NavLink to={`${base}/mensajes`}>Buzón</NavLink>
     {/* Órdenes pendientes o en revisión y su conciliación */}
     <NavLink to={`${base}/incidencias`}>Incidencias de compra</NavLink>
     {/* Correos de compra fallidos o inciertos y su reintento */}

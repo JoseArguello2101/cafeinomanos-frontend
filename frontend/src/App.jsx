@@ -129,8 +129,6 @@ function App() {
               <Route path="/demo/admin" element={<Admin key={pathname} demo tema={tema} />} />
               <Route path="/admin/productos" element={<RutaAdmin><AdminProductos key={pathname + search} /></RutaAdmin>} />
               <Route path="/demo/admin/productos" element={<AdminProductos key={pathname + search} demo />} />
-              <Route path="/admin/mensajes" element={<RutaAdmin><AdminMensajes key={pathname} tema={tema} /></RutaAdmin>} />
-              <Route path="/demo/admin/mensajes" element={<AdminMensajes key={pathname} demo tema={tema} />} />
               <Route path="/admin/contenidos" element={<RutaAdmin><AdminContenidos key={pathname} tema={tema} /></RutaAdmin>} />
               <Route path="/demo/admin/contenidos" element={<AdminContenidos key={pathname} demo tema={tema} />} />
               <Route path="/admin/importar" element={<RutaAdmin><AdminImportar tema={tema} /></RutaAdmin>} />
@@ -143,15 +141,18 @@ function App() {
               {/* Panel de correos de compra fallidos: solo administradores y su versión demo. */}
               <Route path="/admin/notificaciones" element={<RutaAdmin><AdminNotificaciones key={pathname} tema={tema} /></RutaAdmin>} />
               <Route path="/demo/admin/notificaciones" element={<AdminNotificaciones key={pathname} demo tema={tema} />} />
+              {/* Buzón del formulario de contacto (solo administradores) y su versión demo. */}
+              <Route path="/admin/mensajes" element={<RutaAdmin><AdminMensajes key={pathname} tema={tema} /></RutaAdmin>} />
+              <Route path="/demo/admin/mensajes" element={<AdminMensajes key={pathname} demo tema={tema} />} />
               <Route path="*" element={<NoEncontrada />} />
             </Routes>
           </main>
-          {/* Carrito que acompaña al cliente abajo a la derecha en el catálogo y el detalle de producto */}
+          {/* Carrito que acompaña al cliente abajo a la derecha en Inicio, el catálogo y el detalle de producto */}
           <CarritoFlotante />
           <Footer tema={tema} />
         </div>
       </ContenidosContext.Provider>
-    </ProductosContext.Provider>
+    </ProductosContext.Provider >
   )
 }
 
