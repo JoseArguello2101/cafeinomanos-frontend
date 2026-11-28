@@ -9,6 +9,9 @@ import './AdminProductos.css'
 
 const imagenesVacias = () => ['', '', '', '']
 
+// Solo se muestran 3 productos a la vez; el resto se consulta con la paginación.
+const POR_PAGINA = 3
+
 const vacio = {
   nombre: '',
   descripcion: '',
@@ -27,6 +30,30 @@ function aImagenes(producto) {
   return [...lista, ...Array(Math.max(0, 4 - lista.length)).fill('')].slice(0, 6)
 }
 
+// Comparación con acentos ignorados para ordenar nombres en español.
+function compararTexto(valorA, valorB) {
+  return String(valorA || '').localeCompare(String(valorB || ''), 'es', { sensitivity: 'base' })
+}
+
+function normalizarBusqueda(valor) {
+  return String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+}
+
+// Igual que el catálogo: primera, última y vecinas de la actual, con "…" si hay salto.
+function paginasVisibles(actual, total) {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
+  const paginas = new Set([1, total, actual - 1, actual, actual + 1])
+  if (actual <= 3) [2, 3, 4].forEach(n => paginas.add(n))
+  if (actual >= total - 2) [total - 3, total - 2, total - 1].forEach(n => paginas.add(n))
+  const ordenadas = [...paginas].filter(n => n >= 1 && n <= total).sort((a, b) => a - b)
+  const resultado = []
+  ordenadas.forEach((n, i) => {
+    if (i > 0 && n - ordenadas[i - 1] > 1) resultado.push('…')
+    resultado.push(n)
+  })
+  return resultado
+}
+
 export default function AdminProductos({ demo = false }) {
   const contexto = useProductos()
   const [demoProductos, setDemoProductos] = useState(productosIniciales)
@@ -42,6 +69,10 @@ export default function AdminProductos({ demo = false }) {
   const [guardando, setGuardando] = useState(false)
   const [productoAjuste, setProductoAjuste] = useState(null)
   const [subiendo, setSubiendo] = useState(false)
+  const [categoriaFiltro, setCategoriaFiltro] = useState('')
+  const [busquedaNombre, setBusquedaNombre] = useState('')
+  const [pagina, setPagina] = useState(1)
+  const inventarioRef = useRef(null)
   const formulario = useRef(null)
   const aplicado = useRef(false)
   const archivoRef = useRef(null)
@@ -231,12 +262,31 @@ export default function AdminProductos({ demo = false }) {
         aplicar(actual => editando ? actual.map(elemento => elemento.id === editando ? item : elemento) : [...actual, item])
         setMensaje(`${item.nombre}: producto ${editando ? 'actualizado' : 'registrado'} correctamente.`)
       }
+      setPagina(1)
       limpiar()
     } catch (error) {
       setErrorServidor(error.message)
     } finally {
       setGuardando(false)
     }
+  }
+
+  // Categoría + búsqueda por nombre, ordenados A-Z de forma fija para que la paginación sea estable.
+  const termino = normalizarBusqueda(busquedaNombre.trim())
+  const filtrados = productos
+    .filter(producto =>
+      (!categoriaFiltro || producto.categoria === categoriaFiltro) &&
+      (!termino || normalizarBusqueda(producto.nombre).includes(termino)))
+    .sort((a, b) => compararTexto(a.nombre, b.nombre))
+
+  const totalPaginas = Math.max(1, Math.ceil(filtrados.length / POR_PAGINA))
+  const paginaActual = Math.min(Math.max(1, pagina), totalPaginas)
+  const productosPaginados = filtrados.slice((paginaActual - 1) * POR_PAGINA, paginaActual * POR_PAGINA)
+
+  function cambiarPagina(nueva) {
+    if (nueva < 1 || nueva > totalPaginas) return
+    setPagina(nueva)
+    inventarioRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   function campo(nombre, etiqueta, tipo = 'text') {
@@ -259,7 +309,7 @@ export default function AdminProductos({ demo = false }) {
       <form ref={formulario} className="producto-form" onSubmit={guardar} noValidate aria-labelledby="producto-form-titulo">
         <input ref={archivoRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={subirArchivo} hidden />
         <h2 id="producto-form-titulo">{editando ? 'Editar producto' : 'Registrar producto'}</h2>
-        <p className="producto-ayuda">Precios en CLP. El backend exige entre 4 y 6 imágenes; si editas un producto anterior, completa las que falten.</p>
+        <p className="producto-ayuda">Describe el producto, ten en cuenta que debes implementar de 4 a 6 imágenes</p>
         {campo('nombre', 'Nombre')}
         <div className="producto-campo"><label htmlFor="producto-descripcion">Descripción</label><textarea id="producto-descripcion" name="descripcion" rows={3} required value={datos.descripcion} aria-invalid={!!errores.descripcion} aria-describedby={errores.descripcion ? 'producto-error-descripcion' : undefined} onChange={evento => setDatos({ ...datos, descripcion: evento.target.value })} /><span className="producto-error" id="producto-error-descripcion">{errores.descripcion}</span></div>
         <div className="producto-campo"><label htmlFor="producto-categoria">Categoría</label><select id="producto-categoria" name="categoria" value={datos.categoria} required aria-invalid={!!errores.categoria} aria-describedby={errores.categoria ? 'producto-error-categoria' : undefined} onChange={evento => setDatos({ ...datos, categoria: evento.target.value })}><option value="">Selecciona una categoría</option>{categorias.map(item => <option key={item}>{item}</option>)}</select><span className="producto-error" id="producto-error-categoria">{errores.categoria}</span></div>
@@ -286,12 +336,26 @@ export default function AdminProductos({ demo = false }) {
         </div>
         <div className="producto-form-acciones"><button type="submit" className="primary" disabled={guardando}>{guardando ? 'Guardando…' : editando ? 'Guardar cambios' : 'Registrar producto'}</button><button type="button" disabled={guardando} onClick={() => { limpiar(); setMensaje(''); formulario.current.querySelector('[name="nombre"]').focus() }}>{editando ? 'Cancelar edición' : 'Limpiar formulario'}</button></div>
       </form>
-      <section className="productos-inventario" aria-labelledby="inventario-titulo">
-        <h2 id="inventario-titulo">Productos registrados <small>({productos.length})</small></h2>
+      <section className="productos-inventario" ref={inventarioRef} aria-labelledby="inventario-titulo">
+        <h2 id="inventario-titulo">Productos Registrados</h2>
         <p className="producto-ayuda">Selecciona un producto para modificar sus datos o ajustar su stock.</p>
+        <div className="productos-controles">
+          <div className="producto-campo">
+            <label htmlFor="filtro-categoria">Categoría</label>
+            <select id="filtro-categoria" value={categoriaFiltro} onChange={evento => { setCategoriaFiltro(evento.target.value); setPagina(1) }}>
+              <option value="">Todas las categorías</option>
+              {categorias.map(item => <option key={item}>{item}</option>)}
+            </select>
+          </div>
+          <div className="producto-campo">
+            <label htmlFor="buscar-producto">Buscar por nombre</label>
+            <input id="buscar-producto" type="search" placeholder="Buscar por nombre..." value={busquedaNombre} onChange={evento => { setBusquedaNombre(evento.target.value); setPagina(1) }} />
+          </div>
+        </div>
+        <p className="producto-ayuda productos-contador">Mostrando {filtrados.length} de {productos.length} productos · Página {paginaActual} de {totalPaginas}.</p>
         {!demo && contexto.cargando && <p role="status">Cargando productos…</p>}
         <div className="productos-items">
-          {productos.map(producto => (
+          {productosPaginados.map(producto => (
             <article className="producto-resumen" key={producto.id}>
               {producto.imagen && (
                 <img
@@ -327,6 +391,16 @@ export default function AdminProductos({ demo = false }) {
             </article>
           ))}
         </div>
+        <nav className="productos-paginacion" aria-label="Páginas de productos">
+          <button type="button" className="paginacion-btn" onClick={() => cambiarPagina(paginaActual - 1)} disabled={paginaActual <= 1}>anterior</button>
+          <div className="paginacion-numeros">
+            {paginasVisibles(paginaActual, totalPaginas).map((num, i) => (num === '…'
+              ? <span key={`salto-${i}`} className="paginacion-salto" aria-hidden="true">…</span>
+              : <button key={num} type="button" className={`paginacion-btn ${num === paginaActual ? 'activo' : ''}`} aria-current={num === paginaActual ? 'page' : undefined} aria-label={`Página ${num}`} onClick={() => cambiarPagina(num)}>{num}</button>
+            ))}
+          </div>
+          <button type="button" className="paginacion-btn" onClick={() => cambiarPagina(paginaActual + 1)} disabled={paginaActual >= totalPaginas}>siguiente</button>
+        </nav>
       </section>
     </div>
 
