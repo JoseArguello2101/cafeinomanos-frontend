@@ -35,6 +35,16 @@
 
 .admin-panel.store[data-theme='pastel'] .incidencia { border-radius: 18px; }
 
+/* Pago por transferencia: comprobante y decisión del administrador */
+.incidencia-transferencia { margin-top: 16px; padding: 14px; background: var(--soft); border: 1px solid var(--line) !important; border-radius: 4px; }
+.admin-panel.store .incidencia-transferencia h4 { margin: 0; font-size: 14px; font-weight: 700; color: var(--ink); }
+.admin-panel.store .incidencia-transferencia-nota { margin: 10px 0 0; font-size: 13px; color: var(--ink) !important; overflow-wrap: anywhere; }
+.incidencia-transferencia .incidencia-dato dd { font-size: 13px; color: var(--ink); overflow-wrap: anywhere; }
+.incidencia-motivo { display: grid; gap: 6px; margin-top: 12px; }
+.incidencia-motivo label { font-size: 13px; font-weight: 600; color: var(--ink); }
+.admin-panel.store .incidencia-motivo textarea { width: 100%; resize: vertical; }
+.incidencia-acciones--transferencia { flex-wrap: wrap; gap: 8px; }
+
 /* En pantallas angostas el total pasa debajo del cliente */
 @media (max-width: 575px) {
   .incidencia-resumen { align-items: flex-start; }

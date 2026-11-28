@@ -147,7 +147,7 @@ function App() {
           <Route path="*" element={<NoEncontrada />} />
         </Routes>
       </main>
-      {/* Carrito que acompaña al cliente abajo a la derecha en el catálogo y el detalle de producto */}
+      {/* Carrito que acompaña al cliente abajo a la derecha en Inicio, el catálogo y el detalle de producto */}
       <CarritoFlotante />
       <Footer tema={tema} />
     </div>
