@@ -75,6 +75,8 @@ export function estadoDeOrden(pedido, ahora = new Date()) {
   // pago aprobado pero el backend aún no consolida el inventario
   if (estadoPedido === 'CONFIRMACION_PENDIENTE') return 'verificando'
   if (ESTADOS_PEDIDO_CONFIRMADO.includes(estadoPedido) || estadoPago === 'AUTORIZADO') return 'confirmada'
+  // transferencia con comprobante subido: la administración está revisando el pago
+  if (estadoPedido === 'REVISION_REQUERIDA') return 'verificando'
   if (estadoPago === 'RECHAZADO') return 'rechazada'
   if (estadoPedido === 'CANCELADO') return 'vencida'
 

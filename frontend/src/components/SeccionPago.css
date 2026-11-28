@@ -40,3 +40,37 @@
 @media (prefers-reduced-motion: reduce) {
   .seccion-pago-spinner { animation-duration: 2.4s; }
 }
+
+/* Pago por transferencia: datos de la cuenta y casilla para el comprobante */
+.seccion-transferencia-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 20px;
+  margin: 12px 0 18px !important;
+  padding: 14px 16px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.seccion-transferencia-datos dt { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.seccion-transferencia-datos dd { margin: 2px 0 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.seccion-transferencia-formulario { display: grid; gap: 8px; justify-items: start; }
+.seccion-transferencia-formulario label { font-weight: 600; }
+.store .seccion-transferencia-formulario input[type='file'] {
+  width: 100%;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px dashed var(--accent);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.store .seccion-transferencia-ayuda { margin: 0 !important; font-size: 12px; color: var(--muted); }
+.store .seccion-transferencia-recibido {
+  margin: 0 0 14px !important;
+  padding: 10px 12px;
+  font-size: 13px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid #2e7d32;
+  border-radius: 4px;
+}
