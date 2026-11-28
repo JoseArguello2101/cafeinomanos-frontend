@@ -99,7 +99,7 @@ function App() {
   // desplazamiento de la anterior (p. ej. el detalle de un producto quedaba a media altura).
   // `instant` evita la animación del scroll suave que activa Bootstrap: la página nueva aparece ya arriba.
   useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }) }, [pathname])
-  const panel = pathname === '/admin' || pathname.startsWith('/admin/') || pathname.startsWith('/demo/admin')
+  const panel = pathname === '/admin' || pathname.startsWith('/admin/')
   return (
     <ProductosContext.Provider value={{ productos, setProductos, cargando: cargandoProductos, error: errorProductos, recargar: () => { setCargandoProductos(true); setRevisionProductos(actual => actual + 1) } }}>
       <ContenidosContext.Provider value={{ contenidos, error: errorContenidos, recargar: () => { setRevisionContenidos(actual => actual + 1) } }}>
@@ -126,24 +126,17 @@ function App() {
               <Route path="/contacto" element={<Contacto />} />
               <Route path="/quienes-somos" element={<QuienesSomos />} />
               <Route path="/admin" element={<RutaAdmin><Admin key={pathname} tema={tema} /></RutaAdmin>} />
-              <Route path="/demo/admin" element={<Admin key={pathname} demo tema={tema} />} />
               <Route path="/admin/productos" element={<RutaAdmin><AdminProductos key={pathname + search} /></RutaAdmin>} />
-              <Route path="/demo/admin/productos" element={<AdminProductos key={pathname + search} demo />} />
               <Route path="/admin/contenidos" element={<RutaAdmin><AdminContenidos key={pathname} tema={tema} /></RutaAdmin>} />
-              <Route path="/demo/admin/contenidos" element={<AdminContenidos key={pathname} demo tema={tema} />} />
               <Route path="/admin/importar" element={<RutaAdmin><AdminImportar tema={tema} /></RutaAdmin>} />
-              {/* Tema global del sitio: solo administradores, más su versión demo (no guarda en el backend). */}
+              {/* Tema global del sitio: solo administradores. */}
               <Route path="/admin/apariencia" element={<RutaAdmin><AdminApariencia key={pathname} tema={tema} temaSitio={temaSitio} preferencia={preferencia} onTemaSitioChange={cambiarTemaSitio} onPreferenciaChange={cambiarPreferencia} /></RutaAdmin>} />
-              <Route path="/demo/admin/apariencia" element={<AdminApariencia key={pathname} demo tema={tema} temaSitio={temaSitio} preferencia={preferencia} onTemaSitioChange={() => { }} onPreferenciaChange={cambiarPreferencia} />} />
-              {/* Panel de incidencias de compra: solo administradores (RutaAdmin) y su versión demo con datos de ejemplo. */}
+              {/* Panel de incidencias de compra: solo administradores (RutaAdmin). */}
               <Route path="/admin/incidencias" element={<RutaAdmin><AdminIncidencias key={pathname} tema={tema} /></RutaAdmin>} />
-              <Route path="/demo/admin/incidencias" element={<AdminIncidencias key={pathname} demo tema={tema} />} />
-              {/* Panel de correos de compra fallidos: solo administradores y su versión demo. */}
+              {/* Panel de correos de compra fallidos: solo administradores. */}
               <Route path="/admin/notificaciones" element={<RutaAdmin><AdminNotificaciones key={pathname} tema={tema} /></RutaAdmin>} />
-              <Route path="/demo/admin/notificaciones" element={<AdminNotificaciones key={pathname} demo tema={tema} />} />
-              {/* Buzón del formulario de contacto (solo administradores) y su versión demo. */}
+              {/* Buzón del formulario de contacto: solo administradores. */}
               <Route path="/admin/mensajes" element={<RutaAdmin><AdminMensajes key={pathname} tema={tema} /></RutaAdmin>} />
-              <Route path="/demo/admin/mensajes" element={<AdminMensajes key={pathname} demo tema={tema} />} />
               <Route path="*" element={<NoEncontrada />} />
             </Routes>
           </main>

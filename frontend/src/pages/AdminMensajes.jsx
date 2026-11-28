@@ -4,40 +4,6 @@ import { listarMensajesContacto, marcarMensajeLeido } from '../services/contacto
 import './Admin.css'
 import './AdminMensajes.css'
 
-// Datos de ejemplo para /demo/admin/mensajes (sin backend).
-const DEMO = [
-    {
-        id: 'demo-1',
-        correo: 'camila.rojas@cafe.test',
-        nombre: 'Camila Andrea Rojas Fuentes',
-        asunto: 'Contacto Web',
-        mensaje: 'Hola, quisiera consultar si hacen despacho a domicilio en la comuna de Providencia y cuál es el pedido mínimo. Gracias.',
-        leido: false,
-        respondido: false,
-        creado_en: '2026-11-27T10:15:00',
-    },
-    {
-        id: 'demo-2',
-        correo: 'diego.mancilla@cafe.test',
-        nombre: 'Diego Ignacio Mancilla Parada',
-        asunto: 'Contacto Web',
-        mensaje: 'Buenas tardes. El café en grano que compré la semana pasada llegó con la fecha de tostado muy antigua. ¿Podrían revisarlo?',
-        leido: true,
-        respondido: false,
-        creado_en: '2026-11-26T17:42:00',
-    },
-    {
-        id: 'demo-3',
-        correo: 'adrian.chaug@cafe.test',
-        nombre: 'Adrián Felipe Chaug Soto',
-        asunto: 'Contacto Web',
-        mensaje: 'Felicidades por el servicio, el pedido llegó antes de lo estimado y todo en perfecto estado.',
-        leido: true,
-        respondido: true,
-        creado_en: '2026-11-25T09:03:00',
-    },
-]
-
 const formatoFecha = new Intl.DateTimeFormat('es-CL', {
     day: '2-digit',
     month: '2-digit',
@@ -57,9 +23,9 @@ function normalizarTexto(valor) {
     return String(valor || '').toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 }
 
-export default function AdminMensajes({ demo = false, tema }) {
-    const [mensajes, setMensajes] = useState(demo ? DEMO : [])
-    const [cargando, setCargando] = useState(!demo)
+export default function AdminMensajes({ tema }) {
+    const [mensajes, setMensajes] = useState([])
+    const [cargando, setCargando] = useState(true)
     const [error, setError] = useState('')
     const [filtro, setFiltro] = useState('todos')
     const [busqueda, setBusqueda] = useState('')
@@ -77,9 +43,8 @@ export default function AdminMensajes({ demo = false, tema }) {
             .finally(() => { if (!signal?.aborted) setCargando(false) })
     }, [])
 
-    // Botón "Actualizar": vuelve a consultar (en demo restablece los ejemplos).
+    // Botón "Actualizar": vuelve a consultar.
     function cargar() {
-        if (demo) { setMensajes(DEMO); return }
         setCargando(true)
         setError('')
         pedir()
@@ -97,12 +62,12 @@ export default function AdminMensajes({ demo = false, tema }) {
         return () => clearTimeout(temporizador)
     }, [aviso])
 
-    // Marca un mensaje como leído; en demo el cambio se aplica solo a la lista local.
+    // Marca un mensaje como leído en el backend y en la lista.
     async function marcarLeido(mensaje) {
         if (procesando) return
         setProcesando(mensaje.id)
         try {
-            if (!demo) await marcarMensajeLeido(mensaje.id)
+            await marcarMensajeLeido(mensaje.id)
             setMensajes(actuales => actuales.map(item => item.id === mensaje.id ? { ...item, leido: true } : item))
             setAbierto(actual => actual?.id === mensaje.id ? { ...actual, leido: true } : actual)
             notificar(`Mensaje de ${mensaje.correo} marcado como leído.`)
@@ -115,11 +80,10 @@ export default function AdminMensajes({ demo = false, tema }) {
 
     // Al entrar a la sección se consultan los mensajes recibidos.
     useEffect(() => {
-        if (demo) return undefined
         const controlador = new AbortController()
         pedir(controlador.signal)
         return () => controlador.abort()
-    }, [demo, pedir])
+    }, [pedir])
 
     // Abre o cierra el diálogo con el mensaje completo.
     useEffect(() => {

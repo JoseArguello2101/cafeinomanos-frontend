@@ -74,4 +74,4 @@ La integración envía `Authorization: Token <token>` y utiliza:
 
 Las respuestas de creación y actualización usan `{status, message, usuario}`. Los errores del backend se muestran sin aplicar cambios locales. La cuenta propia se identifica por el correo devuelto al iniciar sesión y no se puede editar ni suspender desde la tabla. El servidor decide las restricciones de superusuarios y del último administrador activo.
 
-`admin1/admin1` es únicamente una sesión de demostración en desarrollo y no obtiene un token del backend. `/demo/admin` también usa datos locales; incluye creación, consulta, edición y cambios de estado que se restablecen al recargar. Los productos continúan en modo demostración.
+El panel de administración solo funciona con un administrador real del backend: no existe modo demostración (`/demo/admin`) ni acceso de prueba sin token. Sin sesión de administrador, `/admin` redirige a iniciar sesión y el backend rechaza cualquier operación administrativa.
