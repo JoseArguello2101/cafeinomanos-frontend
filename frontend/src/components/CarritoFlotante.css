@@ -1,0 +1,128 @@
+/* Carrito flotante: fijo abajo a la derecha mientras se recorre el catálogo */
+.carrito-flotante {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+/* Botón con el ícono, la cantidad de unidades y el total.
+   Los selectores llevan .carrito-flotante delante para ganarle a los estilos globales .store button / .store a */
+.carrito-flotante .carrito-flotante-icono {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px 12px 16px;
+  font: inherit;
+  font-weight: bold;
+  color: var(--button);
+  background: var(--accent);
+  border: none;
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 22%);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.carrito-flotante .carrito-flotante-icono:hover { transform: translateY(-2px); box-shadow: 0 9px 22px rgb(0 0 0 / 26%); }
+.carrito-flotante .carrito-flotante-icono:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.carrito-flotante .carrito-flotante-icono svg { width: 22px; height: 22px; }
+.carrito-flotante-resumen { font-size: 15px; }
+
+/* Número de unidades sobre el ícono */
+.carrito-flotante-badge {
+  position: absolute;
+  top: -6px;
+  left: 30px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  font-size: 12px;
+  line-height: 22px;
+  text-align: center;
+  color: var(--accent);
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  border-radius: 999px;
+}
+
+/* Pequeño salto al agregar un producto */
+.carrito-flotante .carrito-flotante-icono--aviso { animation: carrito-flotante-salto 0.6s ease; }
+@keyframes carrito-flotante-salto {
+  0%, 100% { transform: scale(1); }
+  35% { transform: scale(1.12); }
+  65% { transform: scale(0.96); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .carrito-flotante .carrito-flotante-icono { transition: none; }
+  .carrito-flotante .carrito-flotante-icono--aviso { animation: none; }
+}
+
+/* Panel con el resumen del carrito */
+.carrito-flotante-panel {
+  width: min(340px, calc(100vw - 32px));
+  padding: 16px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 20%);
+}
+.carrito-flotante-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 10px;
+  font-size: 15px;
+}
+.carrito-flotante-cabecera span { font-size: 13px; color: var(--muted); }
+.carrito-flotante-lista { list-style: none; margin: 0; padding: 0; }
+.carrito-flotante-lista li {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  font-size: 13px;
+  border-top: 1px solid var(--line);
+}
+.carrito-flotante-lista img { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; background: var(--soft); }
+.carrito-flotante-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.carrito-flotante-precio { font-weight: bold; }
+.carrito-flotante-mas { margin: 4px 0 0 !important; font-size: 12px; color: var(--muted); }
+.carrito-flotante-total {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 10px;
+  font-size: 16px;
+  border-top: 1px solid var(--line);
+}
+.carrito-flotante-acciones { display: flex; gap: 8px; margin-top: 14px; }
+.carrito-flotante .carrito-flotante-boton {
+  flex: 1;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: bold;
+  text-align: center;
+  text-decoration: none;
+  color: var(--button);
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.carrito-flotante .carrito-flotante-boton--secundario { color: var(--ink); background: transparent; border-color: var(--line); }
+
+/* En celular queda más pegado a la esquina y sin el total en el botón */
+@media (max-width: 600px) {
+  .carrito-flotante { right: 16px; bottom: 16px; }
+  .carrito-flotante-resumen { display: none; }
+  .carrito-flotante .carrito-flotante-icono { padding: 14px; }
+  .carrito-flotante-badge { left: auto; right: -4px; }
+}

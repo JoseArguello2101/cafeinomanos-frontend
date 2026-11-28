@@ -7,6 +7,7 @@ import { EVENTO_PRODUCTOS } from '../services/productos'
 import EstadoOrden from '../components/EstadoOrden'
 import './Pago.css'
 import { mapearErroresPedidoBackend, validarDatosEntrega } from '../utils/checkout'
+import { COMUNAS_RM } from '../datos/comunasRM'
 
 function mensajeLinea(linea) {
   if (linea?.mensaje) return linea.mensaje
@@ -152,9 +153,6 @@ function Pago() {
           ocupado={enviando}
         />
       )}
-      <p className="compra-aviso">
-        El detalle, precios y total provienen de la validación del backend. Solo puedes continuar si el carrito es válido.
-      </p>
 
       {cambiosPrecio.length > 0 && (
         <div className="compra-tarjeta compra-alerta" role="alert">
@@ -219,13 +217,18 @@ function Pago() {
             {errores.direccion && <span className="compra-error" role="alert">{errores.direccion}</span>}
           </label>
           <label>Comuna
-            <input name="comuna" type="text" autoComplete="address-level2" value={formulario.comuna} onChange={cambiar} className={errores.comuna ? 'input-error' : ''} />
+            <select name="comuna" autoComplete="address-level2" value={formulario.comuna} onChange={cambiar} className={errores.comuna ? 'input-error' : ''}>
+              <option value="">Selecciona una comuna</option>
+              {COMUNAS_RM.map(comuna => (
+                <option key={comuna} value={comuna}>{comuna}</option>
+              ))}
+            </select>
             {errores.comuna && <span className="compra-error" role="alert">{errores.comuna}</span>}
           </label>
         </div>
         <label>Medio de pago deseado
           <select name="metodo_pago" value={formulario.metodo_pago} onChange={cambiar}>
-            <option value="tarjeta">Tarjeta (sin datos de tarjeta)</option>
+            <option value="tarjeta">Tarjeta</option>
             <option value="transferencia">Transferencia</option>
           </select>
         </label>

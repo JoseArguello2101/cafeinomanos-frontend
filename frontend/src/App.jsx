@@ -24,6 +24,7 @@ import AdminNotificaciones from './pages/AdminNotificaciones'
 import NoEncontrada from './pages/NoEncontrada'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
+import CarritoFlotante from './components/CarritoFlotante'
 import RutaAdmin from './components/RutaAdmin'
 import { ProductosContext } from './productos'
 import { ContenidosContext } from './contenidos'
@@ -142,6 +143,8 @@ function App() {
           <Route path="*" element={<NoEncontrada />} />
         </Routes>
       </main>
+      {/* Carrito que acompaña al cliente abajo a la derecha en el catálogo y el detalle de producto */}
+      <CarritoFlotante />
       <Footer tema={tema} />
     </div>
     </ContenidosContext.Provider>

@@ -5,6 +5,7 @@ import { estadoDeOrden } from '../estadosOrden'
 import { formatearPrecio } from '../services/productos'
 import EstadoOrden from '../components/EstadoOrden'
 import SeccionPago from '../components/SeccionPago'
+import SeccionTransferencia from '../components/SeccionTransferencia'
 import './Confirmacion.css'
 
 const SEGUNDOS_REFRESCO_PENDIENTE = 15
@@ -29,6 +30,13 @@ function mensajeEstado(pedido, estado) {
   }
   if (estado === 'rechazada') {
     return 'El pago fue rechazado o la orden no fue aprobada. No se muestra como compra completada.'
+  }
+  const esTransferencia = pedido?.cliente?.metodo_pago === 'transferencia'
+  if (estado === 'verificando' && esTransferencia && pedido?.comprobante) {
+    return 'Recibimos tu comprobante de transferencia. La orden quedará confirmada cuando revisemos el pago.'
+  }
+  if (estado === 'pendiente' && esTransferencia) {
+    return 'La orden fue registrada y espera tu transferencia. Usa los datos de abajo y sube el comprobante.'
   }
   if (estado === 'verificando') {
     return 'La orden está en verificación. Aún no debe considerarse completada hasta que el backend confirme el pago.'
@@ -194,7 +202,11 @@ function Confirmacion() {
         </p>
       )}
 
-      {puedePagar && <SeccionPago pedido={pedido} estado={estado} />}
+      {/* Transferencia: datos de la cuenta y comprobante (no pasa por Webpay). Tarjeta: Webpay. */}
+      {puedePagar && pedido.cliente?.metodo_pago === 'transferencia' && (
+        <SeccionTransferencia pedido={pedido} alActualizar={actualizado => { setPedido(actualizado); setAhora(new Date()) }} />
+      )}
+      {puedePagar && pedido.cliente?.metodo_pago !== 'transferencia' && <SeccionPago pedido={pedido} estado={estado} />}
 
       <div className="compra-tarjeta">
         <p className="eyebrow">Identificador de compra</p>
