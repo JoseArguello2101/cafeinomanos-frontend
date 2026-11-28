@@ -153,9 +153,6 @@ function Pago() {
           ocupado={enviando}
         />
       )}
-      <p className="compra-aviso">
-        El detalle, precios y total provienen de la validación del backend. Solo puedes continuar si el carrito es válido.
-      </p>
 
       {cambiosPrecio.length > 0 && (
         <div className="compra-tarjeta compra-alerta" role="alert">
@@ -231,7 +228,7 @@ function Pago() {
         </div>
         <label>Medio de pago deseado
           <select name="metodo_pago" value={formulario.metodo_pago} onChange={cambiar}>
-            <option value="tarjeta">Tarjeta (sin datos de tarjeta)</option>
+            <option value="tarjeta">Tarjeta</option>
             <option value="transferencia">Transferencia</option>
           </select>
         </label>
