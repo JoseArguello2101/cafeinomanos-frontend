@@ -70,6 +70,33 @@ export async function crearPedido(cliente, operacionId) {
   return pedido
 }
 
+/** Medio de pago guardado en las notas del pedido ("Medio de pago solicitado: transferencia."). */
+function metodoDesdeNotas(notas) {
+  const encontrado = /Medio de pago solicitado:\s*(tarjeta|transferencia)/i.exec(String(notas || ''))
+  return encontrado ? encontrado[1].toLowerCase() : ''
+}
+
+/**
+ * Sube el comprobante del pago por transferencia (imagen o PDF, máx. 5 MB).
+ * Funciona con sesión o como invitado (con la clave de su orden). Devuelve el pedido actualizado.
+ */
+export async function subirComprobanteTransferencia(pedidoId, archivo) {
+  const datos = new FormData()
+  datos.append('comprobante', archivo)
+  const resultado = await solicitar(`/pedidos/${encodeURIComponent(pedidoId)}/transferencia/comprobante/`, {
+    method: 'POST',
+    datos,
+    auth: false,
+    conToken: true,
+    cabeceras: cabeceraInvitado(pedidoId),
+  })
+  const pedido = normalizarPedido(resultado.pedido, 'transferencia')
+  if (String(leerUltimoPedido()?.id) === String(pedido.id)) {
+    sessionStorage.setItem(CLAVE_ULTIMO_PEDIDO, JSON.stringify(pedido))
+  }
+  return pedido
+}
+
 /** Convierte el pedido del backend (PedidoSerializer) al formato que usa la interfaz. */
 export function normalizarPedido(datos, metodoPago = '') {
   const detalles = Array.isArray(datos?.detalles) ? datos.detalles : []
@@ -106,8 +133,11 @@ export function normalizarPedido(datos, metodoPago = '') {
       nombre: datos.cliente_nombre || '',
       correo: datos.cliente_email || '',
       direccion: datos.direccion_entrega || '',
-      metodo_pago: metodoPago,
+      // si no viene de esta sesión, se lee de las notas que guardó el backend al crear la orden
+      metodo_pago: metodoPago || metodoDesdeNotas(datos.notas),
     },
+    // comprobante del pago por transferencia ya subido (sin el archivo), o null
+    comprobante: datos.comprobante_transferencia || null,
     items,
     total_unidades: items.reduce((total, item) => total + item.cantidad, 0),
     subtotal: Number(datos.subtotal ?? totalCalculado) || 0,
