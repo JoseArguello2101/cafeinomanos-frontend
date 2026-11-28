@@ -1,3 +1,5 @@
+import { esComunaValida } from '../datos/comunasRM'
+
 /** Valida los datos de entrega en el navegador con las mismas reglas del backend. */
 export function validarDatosEntrega(formulario) {
     const errores = {}
@@ -20,8 +22,8 @@ export function validarDatosEntrega(formulario) {
         errores.direccion = 'Ingresa una dirección válida (mínimo 5 caracteres).'
     }
 
-    if (comuna.length < 2) {
-        errores.comuna = 'Ingresa una comuna válida.'
+    if (!esComunaValida(comuna)) {
+        errores.comuna = 'Selecciona una comuna válida.'
     }
 
     if (`${direccion}, ${comuna}`.length > 255) {

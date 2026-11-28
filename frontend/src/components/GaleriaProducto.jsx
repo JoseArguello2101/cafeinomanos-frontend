@@ -1,44 +1,31 @@
 import { useState } from 'react'
-import { imagenRespaldo } from '../productos'
+import { imagenPorProducto } from '../productos'
 
-// Galería de imágenes del detalle de producto: imagen principal + miniaturas seleccionables.
+// Galería del detalle: la foto del producto arriba y esa misma foto 4 veces abajo.
 function GaleriaProducto({ producto }) {
-  const imagenes = producto.imagenes?.length ? producto.imagenes : [producto.imagen].filter(Boolean)
-  const [activa, setActiva] = useState(0)
-  const [fallidas, setFallidas] = useState(() => new Set())
-
-  const fuente = url => (!url || fallidas.has(url) ? imagenRespaldo : url)
-  const marcarFallida = url => setFallidas(actual => (actual.has(url) ? actual : new Set(actual).add(url)))
-  const principal = imagenes[activa] || ''
+  const [fallida, setFallida] = useState(false)
+  const respaldo = imagenPorProducto(producto)
+  const imagen = producto.imagen || producto.imagenes?.[0] || respaldo
+  // Igual que en el catálogo: si la URL del backend no carga, se usa la foto local del producto.
+  const fuente = !imagen || fallida ? respaldo : imagen
 
   return (
     <div className="galeria" aria-label={`Galería de imágenes de ${producto.nombre}`}>
       <img
         className="galeria-principal"
-        src={fuente(principal)}
-        alt={`${producto.nombre} — imagen ${imagenes.length ? activa + 1 : 1} de ${imagenes.length || 1}`}
-        onError={() => principal && marcarFallida(principal)}
+        src={fuente}
+        alt={producto.nombre}
+        onError={() => setFallida(true)}
       />
-      {imagenes.length > 1 && (
-        <ul className="galeria-miniaturas">
-          {imagenes.map((url, indice) => (
-            <li key={url}>
-              <button
-                type="button"
-                className={indice === activa ? 'miniatura-activa' : undefined}
-                aria-label={`Ver imagen ${indice + 1} de ${imagenes.length}`}
-                aria-pressed={indice === activa}
-                onClick={() => setActiva(indice)}
-              >
-                <img src={fuente(url)} alt="" onError={() => marcarFallida(url)} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul className="galeria-miniaturas" aria-label={`Cuatro vistas de ${producto.nombre}`}>
+        {Array.from({ length: 4 }, (_, indice) => (
+          <li key={indice}>
+            <img src={fuente} alt="" onError={() => setFallida(true)} />
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
 
 export default GaleriaProducto
-

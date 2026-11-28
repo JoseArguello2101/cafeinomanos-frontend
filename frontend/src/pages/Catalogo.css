@@ -65,25 +65,25 @@
 .catalogo-vacio { padding: 40px 24px; text-align: center; background: var(--surface); border: 1px solid var(--line); }
 .catalogo-vacio p { margin: 16px 0 !important; }
 .catalogo-detalle { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 24px; padding: 24px; border: 1px solid var(--line); background: var(--surface); }
-.catalogo-detalle > img { width: 100%; max-height: 440px; object-fit: cover; }
+.catalogo-detalle > img { width: 100%; max-height: 440px; object-fit: cover; border-radius: 14px; }
 .catalogo-detalle > div { min-width: 0; overflow-wrap: anywhere; }
 .detalle-precio { display: block; font-size: 30px; margin: 24px 0 12px; }
 .catalogo-detalle .catalogo-primario { margin-top: 24px; }
 .detalle-precio small { font-size: 14px; color: var(--muted); font-weight: normal; }
 .galeria { display: grid; gap: 12px; min-width: 0; }
-.galeria-principal { width: 100%; height: 440px; object-fit: cover; background: var(--soft); }
+.galeria-principal { width: 100%; height: 440px; object-fit: cover; background: var(--soft); border-radius: 14px; }
 .galeria-miniaturas { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; margin: 0; padding: 0; }
-.galeria-miniaturas button { padding: 0; width: 72px; height: 72px; border: 2px solid var(--line); border-radius: 4px; background: var(--soft); cursor: pointer; overflow: hidden; opacity: .7; transition: opacity .2s, border-color .2s; }
-.galeria-miniaturas button:hover, .galeria-miniaturas button:focus-visible { opacity: 1; }
-.galeria-miniaturas button.miniatura-activa { border-color: var(--accent); opacity: 1; }
+.galeria-miniaturas li { width: 72px; height: 72px; border: 2px solid var(--line); border-radius: 10px; background: var(--soft); overflow: hidden; }
 .galeria-miniaturas img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .detalle-estado { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: bold; }
 .detalle-estado-disponible { background: #d4edda; color: #155724; }
 .detalle-estado-agotado { background: #fff3cd; color: #856404; }
 .detalle-estado-inactivo { background: #f8d7da; color: #721c24; }
 .site-shell[data-theme='pastel'] .catalogo-detalle { border-radius: 18px; overflow: hidden; }
-.catalogo-paginacion { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 32px 0 16px; }
-.paginacion-numeros { display: flex; gap: 6px; }
+/* La paginación puede bajar de línea: nunca debe salirse del ancho de la pantalla (F3) */
+.catalogo-paginacion { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 32px 0 16px; }
+.paginacion-numeros { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.paginacion-salto { align-self: center; padding: 0 2px; color: var(--muted); }
 .paginacion-btn { padding: 8px 14px; background: var(--surface); border: 1px solid var(--line); color: inherit; border-radius: 4px; cursor: pointer; font-size: 13px; }
 .paginacion-btn:hover:not(:disabled) { background: var(--soft); }
 .paginacion-btn.activo { background: var(--accent); color: var(--button); border-color: var(--accent); }
@@ -95,4 +95,11 @@
   .catalogo-categoria, .catalogo-buscar, .catalogo-disponibles, .catalogo-limpiar { width: 100%; max-width: none; }
   .catalogo-categoria-boton { width: 100%; }
 }
-@media (max-width: 600px) { .catalogo-grid, .catalogo-detalle { grid-template-columns: 1fr; } .catalogo-detalle { padding: 16px; gap: 20px; } .galeria-principal { height: 280px; } .galeria-miniaturas button { width: 56px; height: 56px; } }
+@media (max-width: 600px) { .catalogo-grid, .catalogo-detalle { grid-template-columns: 1fr; } .catalogo-detalle { padding: 16px; gap: 20px; } .galeria-principal { height: 280px; } .galeria-miniaturas li { width: 56px; height: 56px; } }
+
+/* En celular los botones son más angostos para que "anterior 1 … 4 5 6 … 18 siguiente" quepa */
+@media (max-width: 480px) {
+  .catalogo-paginacion { gap: 6px; }
+  .paginacion-numeros { gap: 4px; }
+  .catalogo-paginacion .paginacion-btn { padding: 8px 10px; }
+}
