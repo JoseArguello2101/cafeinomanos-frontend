@@ -15,3 +15,20 @@ export async function enviarMensajeContacto({ nombre, correo, mensaje }) {
     },
   })
 }
+/** Lista todos los mensajes de contacto recibidos (solo administradores). */
+export async function listarMensajesContacto(signal) {
+  const resultado = await solicitar('/contacto/', { signal })
+  if (!Array.isArray(resultado?.data)) {
+    throw new Error('La respuesta del backend no tiene el formato esperado.')
+  }
+  return resultado.data
+}
+
+/** Obtiene el detalle completo de un mensaje específico por identificador. */
+export async function obtenerMensajeContacto(id, signal) {
+  const resultado = await solicitar(`/contacto/${encodeURIComponent(id)}/`, { signal })
+  if (!resultado?.mensaje) {
+    throw new Error('El backend no devolvió el detalle del mensaje.')
+  }
+  return resultado.mensaje
+}

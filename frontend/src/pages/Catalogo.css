@@ -228,6 +228,7 @@
   min-height: 2.5em;
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
   overflow-wrap: anywhere;
@@ -357,6 +358,7 @@
 .catalogo-cantidad-input::-webkit-inner-spin-button,
 .catalogo-cantidad-input::-webkit-outer-spin-button {
   -webkit-appearance: none;
+  appearance: none;
   margin: 0;
 }
 

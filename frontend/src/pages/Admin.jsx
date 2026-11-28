@@ -4,9 +4,11 @@ import AdminNav from '../components/AdminNav'
 import { listarUsuarios, consultarUsuario, crearUsuario, actualizarUsuario } from '../services/usuarios'
 
 function normalizar(usuario, cuenta) {
-  return { id: usuario.id, nombre: usuario.first_name || '', apellido: usuario.last_name || '', email: usuario.email,
-    admin: usuario.es_admin, activo: usuario.is_active,
-    propia: String(usuario.email).toLowerCase() === String(cuenta.email).toLowerCase(), fecha: usuario.fecha_registro }
+  return {
+    id: usuario.id, nombre: usuario.first_name || '', apellido: usuario.last_name || '', email: usuario.email,
+    admin: usuario.es_admin, activo: usuario.is_active, pendiente: Boolean(usuario.pendiente_activacion),
+    propia: String(usuario.email).toLowerCase() === String(cuenta.email).toLowerCase(), fecha: usuario.fecha_registro
+  }
 }
 
 function iniciales(demo) {
@@ -27,7 +29,7 @@ function Admin({ demo = false, tema = 'claro' }) {
   const demostracion = demo || cuenta.demo === true
   const [usuarios, setUsuarios] = useState(() => demostracion ? iniciales(demo) : [])
   const [seleccion, setSeleccion] = useState(null)
-  const [datos, setDatos] = useState({ nombre: '', apellido: '', email: '', password: '', confirmar: '' })
+  const [datos, setDatos] = useState({ nombre: '', apellido: '', email: '', rol: 'CLIENTE' })
   const [errores, setErrores] = useState({})
   const [mensaje, setMensaje] = useState('')
   const [errorServidor, setErrorServidor] = useState('')
@@ -63,7 +65,7 @@ function Admin({ demo = false, tema = 'claro' }) {
     if (pendiente.current || (usuario?.propia && tipo !== 'consultar')) return
     origen.current = evento.currentTarget
     setSeleccion({ usuario, accion: tipo })
-    setDatos({ nombre: usuario?.nombre || '', apellido: usuario?.apellido || '', email: usuario?.email || '', password: '', confirmar: '' })
+    setDatos({ nombre: usuario?.nombre || '', apellido: usuario?.apellido || '', email: usuario?.email || '', rol: usuario?.admin ? 'ADMIN' : 'CLIENTE' })
     setErrores({})
     setMensaje('')
     setErrorServidor('')
@@ -81,6 +83,8 @@ function Admin({ demo = false, tema = 'claro' }) {
   }
 
   async function guardar(evento) {
+    if (!seleccion || consultando || pendiente.current || seleccion.usuario?.propia) return
+    if (!formulario && seleccion.usuario?.pendiente) return
     evento.preventDefault()
     if (!seleccion || consultando || pendiente.current || seleccion.usuario?.propia) return
     const usuario = seleccion.usuario
@@ -94,8 +98,7 @@ function Admin({ demo = false, tema = 'claro' }) {
       if (limpios.nombre.length > 150) nuevos.nombre = 'El nombre no puede superar 150 caracteres.'
       if (limpios.apellido.length > 150) nuevos.apellido = 'El apellido no puede superar 150 caracteres.'
       if (limpios.email.length > 150) nuevos.email = 'El correo no puede superar 150 caracteres.'
-      if (creando && datos.password.length < 8) nuevos.password = 'La contraseña debe tener al menos 8 caracteres.'
-      if (creando && datos.confirmar !== datos.password) nuevos.confirmar = 'Las contraseñas no coinciden.'
+      if (creando && !['CLIENTE', 'ADMIN'].includes(datos.rol)) nuevos.rol = 'Selecciona un rol válido.'
       if (demostracion && usuarios.some(item => item.id !== usuario?.id && item.email.toLowerCase() === limpios.email)) nuevos.email = 'Este correo ya está registrado.'
       setErrores(nuevos)
       if (Object.keys(nuevos).length) {
@@ -109,17 +112,28 @@ function Admin({ demo = false, tema = 'claro' }) {
     try {
       let actualizado
       if (demostracion) {
-        actualizado = creando ? { ...limpios, id: crypto.randomUUID(), admin: false, activo: true, propia: false } :
-          editando ? { ...usuario, ...limpios } : { ...usuario, activo: !usuario.activo }
+        actualizado = creando
+          ? { ...limpios, id: crypto.randomUUID(), admin: datos.rol === 'ADMIN', activo: false, pendiente: true, propia: false }
+          : editando ? { ...usuario, ...limpios } : { ...usuario, activo: !usuario.activo }
       } else {
-        const payload = formulario ? { first_name: limpios.nombre, last_name: limpios.apellido, email: limpios.email,
-          ...(creando ? { password: datos.password, es_admin: false } : {}) } : { is_active: !usuario.activo }
+        const payload = formulario
+          ? {
+            first_name: limpios.nombre,
+            last_name: limpios.apellido,
+            email: limpios.email,
+            ...(creando ? { rol: datos.rol, es_admin: datos.rol === 'ADMIN' } : {}),
+          }
+          : { is_active: !usuario.activo }
         const resultado = creando ? await crearUsuario(payload) : await actualizarUsuario(usuario.id, payload)
         actualizado = normalizar(resultado, cuenta)
       }
       setUsuarios(actuales => creando ? [...actuales, actualizado] : actuales.map(item => item.id === usuario.id ? actualizado : item))
-      setMensaje(`${actualizado.nombre} ${actualizado.apellido}: ${creando ? 'usuario creado' : editando ? 'datos actualizados' : actualizado.activo ? 'cuenta reactivada' : 'cuenta bloqueada'}${demostracion ? ' en la demostración' : ''}.`)
-      setDatos({ nombre: '', apellido: '', email: '', password: '', confirmar: '' })
+      setMensaje(
+        creando
+          ? `${actualizado.nombre} ${actualizado.apellido}: cuenta creada pendiente de activación${demostracion ? ' en la demostración' : ' (enlace válido por 24 h)'}.`
+          : `${actualizado.nombre} ${actualizado.apellido}: ${editando ? 'datos actualizados' : actualizado.activo ? 'cuenta reactivada' : 'cuenta bloqueada'}${demostracion ? ' en la demostración' : ''}.`
+      )
+      setDatos({ nombre: '', apellido: '', email: '', rol: 'CLIENTE' })
       dialogo.current.close()
     } catch (error) { setErrorServidor(error.message) }
     finally { pendiente.current = false; setGuardando(false) }
@@ -158,16 +172,27 @@ function Admin({ demo = false, tema = 'claro' }) {
         </div>
         <p className="admin-nota">Tu cuenta no se puede editar, bloquear ni reactivar desde esta tabla.</p>
       </div>
-      <dialog ref={dialogo} className="admin-dialogo" aria-labelledby="dialogo-titulo" aria-describedby={formulario || consultando ? undefined : 'dialogo-descripcion'} onCancel={evento => { if (pendiente.current) evento.preventDefault() }} onClose={() => { setModalAbierto(false); setDatos(actual => ({ ...actual, password: '', confirmar: '' })); origen.current?.focus() }}>
+      <dialog ref={dialogo} className="admin-dialogo" aria-labelledby="dialogo-titulo" aria-describedby={formulario || consultando ? undefined : 'dialogo-descripcion'} onCancel={evento => { if (pendiente.current) evento.preventDefault() }} onClose={() => { setModalAbierto(false); setDatos(actual => ({ ...actual, rol: 'CLIENTE' })); origen.current?.focus() }}>
         <form onSubmit={guardar} noValidate>
           <p className="admin-etiqueta">{formulario || consultando ? 'Datos de la cuenta' : 'Confirmar cambio de acceso'}</p>
           <h2 id="dialogo-titulo">{creando ? 'Crear usuario' : consultando ? 'Consultar usuario' : editando ? 'Editar usuario' : `${accion} cuenta`}</h2>
           {errorServidor && <p className="alert alert-danger" role="alert">{errorServidor}</p>}
-          {formulario ? <div className="admin-campos">{[['nombre', 'Nombre'], ['apellido', 'Apellido'], ['email', 'Correo'], ...(creando ? [['password', 'Contraseña'], ['confirmar', 'Confirmar contraseña']] : [])].map(([campo, etiqueta]) => <div key={campo}>
-            <label className="form-label" htmlFor={`admin-${campo}`}>{etiqueta}</label>
-            <input id={`admin-${campo}`} name={campo} type={campo === 'email' ? 'email' : ['password', 'confirmar'].includes(campo) ? 'password' : 'text'} autoComplete={['password', 'confirmar'].includes(campo) ? 'new-password' : undefined} disabled={guardando} className={`form-control ${errores[campo] ? 'is-invalid' : ''}`} value={datos[campo]} required aria-invalid={!!errores[campo]} aria-describedby={errores[campo] ? `error-${campo}` : undefined} onChange={evento => setDatos({ ...datos, [campo]: evento.target.value })} />
-            {errores[campo] && <div id={`error-${campo}`} className="invalid-feedback">{errores[campo]}</div>}
-          </div>)}{creando && <p className="admin-nota">La cuenta se creará como cliente. Usa una contraseña de al menos 8 caracteres que no sea común, completamente numérica ni similar a los datos de la persona.</p>}</div> : consultando ? (guardando ? <p role="status">Consultando usuario…</p> : <dl className="admin-detalle"><dt>Nombre</dt><dd>{seleccion?.usuario.nombre} {seleccion?.usuario.apellido}</dd><dt>Correo</dt><dd>{seleccion?.usuario.email}</dd><dt>Rol</dt><dd>{seleccion?.usuario.admin ? 'Administrador' : 'Cliente'}</dd><dt>Estado</dt><dd>{seleccion?.usuario.activo ? 'Activa' : 'Suspendida'}</dd>{seleccion?.usuario.fecha && <><dt>Fecha de registro</dt><dd>{seleccion.usuario.fecha}</dd></>}</dl>) : <p id="dialogo-descripcion">¿Quieres {bloquear ? 'bloquear' : 'reactivar'} la cuenta de <strong>{seleccion?.usuario.nombre} {seleccion?.usuario.apellido}</strong>? {bloquear ? 'Su estado pasará a suspendida.' : 'Su estado volverá a activa.'} {demostracion ? 'Este cambio solo afecta la demostración.' : 'Se actualizará su acceso al sistema.'}</p>}
+          {formulario ? <div className="admin-campos">
+            {[['nombre', 'Nombre'], ['apellido', 'Apellido'], ['email', 'Correo']].map(([campo, etiqueta]) => <div key={campo}>
+              <label className="form-label" htmlFor={`admin-${campo}`}>{etiqueta}</label>
+              <input id={`admin-${campo}`} name={campo} type={campo === 'email' ? 'email' : 'text'} disabled={guardando} className={`form-control ${errores[campo] ? 'is-invalid' : ''}`} value={datos[campo]} required aria-invalid={!!errores[campo]} aria-describedby={errores[campo] ? `error-${campo}` : undefined} onChange={evento => setDatos({ ...datos, [campo]: evento.target.value })} />
+              {errores[campo] && <div id={`error-${campo}`} className="invalid-feedback">{errores[campo]}</div>}
+            </div>)}
+            {creando && <div>
+              <label className="form-label" htmlFor="admin-rol">Rol</label>
+              <select id="admin-rol" name="rol" disabled={guardando} className={`form-select ${errores.rol ? 'is-invalid' : ''}`} value={datos.rol} onChange={evento => setDatos({ ...datos, rol: evento.target.value })}>
+                <option value="CLIENTE">Cliente</option>
+                <option value="ADMIN">Administrador</option>
+              </select>
+              {errores.rol && <div className="invalid-feedback">{errores.rol}</div>}
+            </div>}
+            {creando && <p className="admin-nota">La cuenta quedará pendiente de activación; el usuario definirá su contraseña mediante el enlace seguro de un solo uso (vigente 24 horas).</p>}
+          </div> : consultando ? (guardando ? <p role="status">Consultando usuario…</p> : <dl className="admin-detalle"><dt>Nombre</dt><dd>{seleccion?.usuario.nombre} {seleccion?.usuario.apellido}</dd><dt>Correo</dt><dd>{seleccion?.usuario.email}</dd><dt>Rol</dt><dd>{seleccion?.usuario.admin ? 'Administrador' : 'Cliente'}</dd><dt>Estado</dt><dd>{seleccion?.usuario.pendiente ? 'Pendiente de activación' : seleccion?.usuario.activo ? 'Activa' : 'Suspendida'}</dd>{seleccion?.usuario.fecha && <><dt>Fecha de registro</dt><dd>{seleccion.usuario.fecha}</dd></>}</dl>) : <p id="dialogo-descripcion">¿Quieres {bloquear ? 'bloquear' : 'reactivar'} la cuenta de <strong>{seleccion?.usuario.nombre} {seleccion?.usuario.apellido}</strong>? {bloquear ? 'Su estado pasará a suspendida.' : 'Su estado volverá a activa.'} {demostracion ? 'Este cambio solo afecta la demostración.' : 'Se actualizará su acceso al sistema.'}</p>}
           <div className="admin-dialogo-acciones">
             <button type="button" disabled={guardando} className="btn btn-outline-secondary" onClick={() => dialogo.current.close()}>{consultando ? 'Cerrar' : 'Cancelar'}</button>
             {!consultando && <button type="submit" disabled={guardando} className={`btn ${formulario ? 'admin-guardar' : bloquear ? 'btn-danger' : 'btn-success'}`}>{guardando ? 'Guardando…' : creando ? 'Crear usuario' : editando ? 'Guardar cambios' : `${accion} cuenta`}</button>}
