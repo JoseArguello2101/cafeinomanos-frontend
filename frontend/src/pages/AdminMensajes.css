@@ -1,0 +1,233 @@
+/* Buzón: mismo sistema de tipografías y tokens del sitio, sin contenedores internos con borde. */
+
+.buzon.store {
+  --buzon-blanco: #ffffff;
+  --buzon-crema: #fbf7f0;
+}
+
+.buzon.store[data-theme='oscuro'] {
+  --buzon-blanco: var(--surface);
+  --buzon-crema: var(--bg);
+}
+
+.buzon.store.admin-panel {
+  width: calc(100% - 40px);
+  max-width: 1100px;
+  margin: 32px auto;
+  padding: 28px;
+  background: var(--bg);
+  border: 0 !important;
+  border-radius: 0;
+}
+
+.buzon-contenido { max-width: 1100px; margin: 0 auto; }
+
+/* Barra de herramientas: pestañas a la izquierda, búsqueda y recarga a la derecha. */
+.buzon-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.buzon-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.buzon-tab {
+  background: transparent !important;
+  color: var(--muted) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 999px !important;
+  padding: 7px 15px !important;
+  font-size: 13px !important;
+  line-height: 1.4;
+}
+
+.buzon-tab-activa,
+.buzon-tab[aria-selected='true'] {
+  background: var(--accent) !important;
+  color: var(--button) !important;
+  border-color: var(--accent) !important;
+}
+
+.buzon-herramientas { display: flex; align-items: center; gap: 10px; }
+
+.buzon-buscar {
+  width: 260px;
+  max-width: 100%;
+  background: var(--buzon-blanco) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 999px !important;
+  padding: 8px 14px !important;
+  font-size: 13px !important;
+}
+
+.buzon-buscar::placeholder { color: var(--muted); opacity: 1; }
+
+.buzon-actualizar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px !important;
+  padding: 8px 14px !important;
+  font-size: 13px !important;
+}
+
+.buzon-icono { flex: none; }
+
+/* Estados de carga y de lista vacía. */
+.buzon-estado { min-height: 0; }
+.buzon-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  background: var(--buzon-crema);
+  border: 1px solid var(--line) !important;
+  border-radius: 14px;
+  color: var(--ink) !important;
+  font-size: 13px;
+}
+.buzon-cargando { padding: 8px 0; color: var(--muted) !important; font-size: 13px; }
+.buzon-vacio {
+  padding: 24px;
+  text-align: center;
+  background: var(--buzon-crema);
+  border: 1px dashed var(--line) !important;
+  border-radius: 14px;
+  color: var(--muted) !important;
+  font-size: 13px;
+}
+
+/* Lista vertical de mensajes. */
+.buzon-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.buzon-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  border: 1px solid var(--line) !important;
+}
+
+.buzon-fila-nueva { background: var(--buzon-blanco); }
+.buzon-fila-leida { background: var(--buzon-crema); border-color: transparent !important; }
+
+.buzon-remitente { display: flex; align-items: flex-start; gap: 12px; min-width: 0; flex: 1; }
+.buzon-detalle { min-width: 0; }
+
+.buzon-punto {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.buzon-identidad { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.buzon-nombre { color: var(--ink) !important; font-size: 14px; font-weight: 700; }
+.buzon-fila-leida .buzon-nombre { font-weight: 400; }
+.buzon-correo { color: var(--muted) !important; font-size: 13px; }
+
+.buzon-vista-previa {
+  margin-top: 4px !important;
+  max-width: 620px;
+  color: var(--muted) !important;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.buzon-fila-leida .buzon-vista-previa { opacity: 0.8; }
+
+.buzon-derecha { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none; }
+.buzon-fecha { color: var(--muted) !important; font-size: 11px; white-space: nowrap; }
+.buzon-acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+
+.buzon-ver,
+.buzon-marcar {
+  border-radius: 999px !important;
+  padding: 6px 14px !important;
+  font-size: 12px !important;
+}
+
+.buzon-ver { background: var(--buzon-blanco) !important; }
+.buzon-marcar {
+  background: var(--accent) !important;
+  color: var(--button) !important;
+  border-color: var(--accent) !important;
+}
+
+.buzon-leido {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  color: var(--muted) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+/* Diálogo de lectura, con la misma paleta. */
+.buzon-dialogo { border-radius: 14px !important; background: var(--buzon-blanco) !important; }
+.buzon-dialogo-meta strong { color: var(--ink) !important; }
+.buzon-dialogo-cuerpo { color: var(--ink) !important; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
+
+/* Aviso flotante: no ocupa espacio en el flujo y se retira solo a los 3 segundos. */
+.buzon-toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1055;
+  max-width: min(360px, calc(100% - 32px));
+  padding: 12px 16px;
+  background: var(--accent);
+  color: var(--button);
+  border-radius: 14px;
+  font-size: 13px;
+  box-shadow: 0 10px 30px rgb(56 39 30 / 18%);
+  animation: buzon-entrar 0.18s ease-out;
+}
+
+@keyframes buzon-entrar {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .buzon-toast { animation: none; }
+}
+
+@media (max-width: 760px) {
+  .buzon-toolbar { align-items: stretch; }
+  .buzon-herramientas { width: 100%; }
+  .buzon-buscar { flex: 1; width: auto; }
+  .buzon-fila { flex-direction: column; align-items: stretch; gap: 12px; }
+  .buzon-derecha { align-items: flex-start; width: 100%; }
+  .buzon-acciones { justify-content: flex-start; }
+  .buzon-identidad { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .buzon-vista-previa { max-width: 100%; }
+}
+
+@media (max-width: 600px) {
+  .buzon.store.admin-panel { width: calc(100% - 20px); margin: 16px auto; padding: 18px; }
+  .buzon-toolbar { gap: 12px; }
+  .buzon-tabs { gap: 6px; }
+  .buzon-tab { padding: 6px 11px !important; font-size: 12px !important; }
+  .buzon-buscar { padding: 7px 12px !important; }
+  .buzon-fila { padding: 14px 16px; }
+}
