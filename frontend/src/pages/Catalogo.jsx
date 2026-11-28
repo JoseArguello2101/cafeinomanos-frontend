@@ -44,6 +44,26 @@ function useCatalogo() {
 }
 
 /** Página pública del catálogo: filtros, conteo, tarjetas de productos y paginación. */
+/**
+ * Números de página que se muestran: la primera, la última y las vecinas de la actual,
+ * con "…" donde se saltan páginas (1 … 4 5 6 … 18). Con 18 páginas todas en fila, en un
+ * celular la paginación medía 906 px y la página se desplazaba de lado.
+ */
+function paginasVisibles(actual, total) {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
+  const paginas = new Set([1, total, actual - 1, actual, actual + 1])
+  // cerca de los extremos se muestran algunas más para que la fila no quede muy corta
+  if (actual <= 3) [2, 3, 4].forEach(n => paginas.add(n))
+  if (actual >= total - 2) [total - 3, total - 2, total - 1].forEach(n => paginas.add(n))
+  const ordenadas = [...paginas].filter(n => n >= 1 && n <= total).sort((a, b) => a - b)
+  const resultado = []
+  ordenadas.forEach((n, i) => {
+    if (i > 0 && n - ordenadas[i - 1] > 1) resultado.push('…')
+    resultado.push(n)
+  })
+  return resultado
+}
+
 function Catalogo() {
   const { productos, cargando, error, recargar } = useCatalogo()
   const [busqueda, setBusqueda] = useState('')
@@ -134,8 +154,9 @@ function Catalogo() {
       <nav className="catalogo-paginacion" aria-label="Páginas del catálogo">
         <button type="button" className="paginacion-btn" onClick={() => cambiarPagina(paginaActual - 1)} disabled={paginaActual <= 1}>anterior</button>
         <div className="paginacion-numeros">
-          {Array.from({ length: totalPaginas }, (_, i) => i + 1).map(num => (
-            <button key={num} type="button" className={`paginacion-btn ${num === paginaActual ? 'activo' : ''}`} aria-current={num === paginaActual ? 'page' : undefined} onClick={() => cambiarPagina(num)}>{num}</button>
+          {paginasVisibles(paginaActual, totalPaginas).map((num, i) => (num === '…'
+            ? <span key={`salto-${i}`} className="paginacion-salto" aria-hidden="true">…</span>
+            : <button key={num} type="button" className={`paginacion-btn ${num === paginaActual ? 'activo' : ''}`} aria-current={num === paginaActual ? 'page' : undefined} aria-label={`Página ${num}`} onClick={() => cambiarPagina(num)}>{num}</button>
           ))}
         </div>
         <button type="button" className="paginacion-btn" onClick={() => cambiarPagina(paginaActual + 1)} disabled={paginaActual >= totalPaginas}>siguiente</button>
