@@ -17,11 +17,11 @@ Revisión del 28-11-2026, con el carrito flotante, la compra como invitado, el p
 | # | Paso | Chrome | Firefox | Chrome celular | Firefox celular | Observación |
 |---|---|:-:|:-:|:-:|:-:|---|
 | 01 | Inicio carga con el menú principal | ✓ | ✓ | ✓ | ✓ | |
-| 02 | Ir al catálogo desde el menú | ✓ | ? | ? | ? | Firefox: selector de cantidad cortado (ver **D3**). Celular: la paginación se sale de la pantalla (ver **F3**) |
-| 03 | Cambiar a tema oscuro y volver a claro | ✓ | ✓ | ? | ? | Mismo desborde del catálogo en celular (**F3**) |
+| 02 | Ir al catálogo desde el menú | ✓ | ? | ✓ | ? | Firefox: selector de cantidad cortado (ver **D3**). Celular: la paginación ya no se sale de la pantalla (**F3** corregido) |
+| 03 | Cambiar a tema oscuro y volver a claro | ✓ | ✓ | ✓ | ✓ | |
 | 04 | Abrir el detalle de un producto (tras bajar al final del catálogo) | ✓ | ✓ | ✓ | ✓ | Abre arriba (corrección **F2** vigente) |
 | 05 | Agregar el producto al carrito | ✓ | ✓ | ✓ | ✓ | El contador del carrito se actualiza |
-| 06 | Carrito flotante: acompaña al bajar por el catálogo y abre su resumen | ✓ | ✓ | ? | ? | Funciona; el desborde es el de la paginación (**F3**) |
+| 06 | Carrito flotante: acompaña al bajar por el catálogo y abre su resumen | ✓ | ✓ | ✓ | ✓ | |
 | 07 | Abrir el carrito | ✓ | ✓ | ✓ | ✓ | |
 | 08 | Sin sesión: elegir cómo continuar (invitado, iniciar sesión o seguir comprando) | ✓ | ✓ | ✓ | ✓ | |
 | 09 | Pago como invitado: datos de entrega con transferencia | ✓ | ✓ | ✓ | ✓ | |
@@ -73,7 +73,7 @@ Revisión anterior (27-11-2026); no se repitió en esta revisión. No se inició
 |---|---|---|
 | **F1** | En `/pago` la validación del carrito se repetía sin parar (41 peticiones en 3 s). | ✓ Corregido en `src/pages/Pago.jsx` |
 | **F2** | Al cambiar de página se conservaba la posición del scroll y el detalle del producto abría desplazado. | ✓ Corregido en `src/App.jsx` (vuelve arriba con `behavior: 'instant'`) |
-| **F3** | En celular (390 px) la paginación del catálogo muestra los 18 números de página en una sola fila de 906 px: la página queda 354 px más ancha que la pantalla y aparece desplazamiento horizontal (catálogo, cambio de tema y carrito flotante). | X Sin corregir. Causa: `.paginacion-numeros` no se ajusta al ancho; se corrige limitando los números visibles o permitiendo que bajen de línea. Captura: [movil-desborde-paginacion](capturas/movil-desborde-paginacion.jpg) |
+| **F3** | En celular (390 px) la paginación del catálogo muestra los 18 números de página en una sola fila de 906 px: la página queda 354 px más ancha que la pantalla y aparece desplazamiento horizontal (catálogo, cambio de tema y carrito flotante). | ✓ Corregido en `src/pages/Catalogo.jsx` y `Catalogo.css`: se muestran la primera, la última y las páginas vecinas de la actual con "…" (`1 … 8 9 10 … 19`), y la fila puede bajar de línea. Medido en Chrome y Firefox a 360, 390 y 1280 px: 0 px de desborde. Antes: [movil-desborde-paginacion](capturas/movil-desborde-paginacion.jpg). Después: [movil-paginacion-corregida](capturas/movil-paginacion-corregida.jpg) |
 | **F4** | Comprando en `localhost`, al terminar el pago en Webpay el cliente volvía a la tienda publicada (Vercel), que verificaba el pago contra el backend de producción y lo dejaba **rechazado**. | ✓ Corregido: el backend guarda desde qué tienda se inició el pago y Transbank vuelve a esa misma (commit "Arreglo de bug pago por webpay y transferencia"). Paso 15 en Chrome |
 | **P1** | Un producto tiene una imagen de galería con dirección falsa (`https://ejemplo.com/galeria1.jpg`): Chrome registra un `404` en la consola. | ? Pendiente en los datos |
 | **P2** | Productos con imágenes guardadas como `http://127.0.0.1:8000/media/...` (ver **D2**). | ? Pendiente en los datos |
@@ -115,7 +115,7 @@ Revisión anterior (27-11-2026); no se repitió en esta revisión. No se inició
 | Comprobante subido | [movil-comprobante-subido](capturas/movil-comprobante-subido.jpg) |
 | Pago aprobado | [movil-pago-aprobado](capturas/movil-pago-aprobado.jpg) |
 | Registro | [movil-registro](capturas/movil-registro.jpg) |
-| **F3**: desborde de la paginación | [movil-desborde-paginacion](capturas/movil-desborde-paginacion.jpg) |
+| **F3**: paginación antes y después de corregir | [antes](capturas/movil-desborde-paginacion.jpg) [después](capturas/movil-paginacion-corregida.jpg) |
 
 ### Revisiones anteriores
 

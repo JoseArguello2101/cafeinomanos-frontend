@@ -80,8 +80,10 @@
 .detalle-estado-agotado { background: #fff3cd; color: #856404; }
 .detalle-estado-inactivo { background: #f8d7da; color: #721c24; }
 .site-shell[data-theme='pastel'] .catalogo-detalle { border-radius: 18px; overflow: hidden; }
-.catalogo-paginacion { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 32px 0 16px; }
-.paginacion-numeros { display: flex; gap: 6px; }
+/* La paginación puede bajar de línea: nunca debe salirse del ancho de la pantalla (F3) */
+.catalogo-paginacion { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 32px 0 16px; }
+.paginacion-numeros { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.paginacion-salto { align-self: center; padding: 0 2px; color: var(--muted); }
 .paginacion-btn { padding: 8px 14px; background: var(--surface); border: 1px solid var(--line); color: inherit; border-radius: 4px; cursor: pointer; font-size: 13px; }
 .paginacion-btn:hover:not(:disabled) { background: var(--soft); }
 .paginacion-btn.activo { background: var(--accent); color: var(--button); border-color: var(--accent); }
@@ -94,3 +96,10 @@
   .catalogo-categoria-boton { width: 100%; }
 }
 @media (max-width: 600px) { .catalogo-grid, .catalogo-detalle { grid-template-columns: 1fr; } .catalogo-detalle { padding: 16px; gap: 20px; } .galeria-principal { height: 280px; } .galeria-miniaturas li { width: 56px; height: 56px; } }
+
+/* En celular los botones son más angostos para que "anterior 1 … 4 5 6 … 18 siguiente" quepa */
+@media (max-width: 480px) {
+  .catalogo-paginacion { gap: 6px; }
+  .paginacion-numeros { gap: 4px; }
+  .catalogo-paginacion .paginacion-btn { padding: 8px 10px; }
+}
