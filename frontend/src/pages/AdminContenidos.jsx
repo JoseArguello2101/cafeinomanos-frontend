@@ -154,11 +154,7 @@ export default function AdminContenidos({ demo = false, tema = 'claro' }) {
         <h1 id="contenidos-titulo">Gestión de contenidos</h1>
         <p>Edita los textos, las imágenes y los datos de contacto que se muestran en las páginas públicas.</p>
       </header>
-      <div className="admin-demo">
-        {demostracion
-          ? <><strong>Modo demostración.</strong> Los cambios solo se ven en esta vista y se restablecen al recargar. Para guardar contenidos reales, inicia sesión con un administrador del backend.</>
-          : <><strong>Contenidos conectados.</strong> Los cambios se guardan en el backend y se reflejan en las páginas públicas.</>}
-      </div>
+      {demostracion && <div className="admin-demo"><strong>Modo demostración.</strong> Los cambios solo se ven en esta vista y se restablecen al recargar. Para guardar contenidos reales, inicia sesión con un administrador del backend.</div>}
 
       <div className="contenido-barra">
         <div>

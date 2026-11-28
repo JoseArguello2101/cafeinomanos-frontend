@@ -179,11 +179,7 @@ export default function AdminIncidencias({ demo = false, tema }) {
         <h1 id="incidencias-titulo">Incidencias de compra</h1>
         <p>Órdenes pendientes o en revisión con el estado de su pago, reserva y movimiento de inventario. Solicita una nueva conciliación para cerrarlas.</p>
       </header>
-      <div className="admin-demo">
-        {demo
-          ? <><strong>Modo demostración.</strong> Los datos son de ejemplo y la conciliación se simula.</>
-          : <><strong>Datos conectados.</strong> La conciliación consulta la pasarela y actualiza la orden en el backend.</>}
-      </div>
+      {demo && <div className="admin-demo"><strong>Modo demostración.</strong> Los datos son de ejemplo y la conciliación se simula.</div>}
 
       <div className="admin-lista">
         <div className="admin-lista-titulo">

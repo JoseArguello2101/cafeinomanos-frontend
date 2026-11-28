@@ -300,7 +300,7 @@ export default function AdminProductos({ demo = false }) {
   return <section className="productos-admin" aria-labelledby="productos-titulo">
     <AdminNav />
     <header className="admin-cabecera"><p className="admin-etiqueta">Paraíso del Café / Administración</p><h1 id="productos-titulo">Gestión de productos</h1><p>Registra productos y mantén sus datos, precios e inventario al día.</p></header>
-    <div className="admin-demo">{demo ? <><strong>Modo demostración.</strong> Los cambios solo se guardan en esta vista y se restablecen al recargar o salir del panel.</> : <><strong>Productos conectados.</strong> Los cambios se guardan en el backend y se reflejan en el catálogo.</>}</div>
+    {demo && <div className="admin-demo"><strong>Modo demostración.</strong> Los cambios solo se guardan en esta vista y se restablecen al recargar o salir del panel.</div>}
     {parametros.has('editar') && !seleccionado && !contexto.cargando && <p className="producto-aviso" role="alert">El producto solicitado no existe. Puedes registrar uno nuevo.</p>}
     {errorServidor && <p className="producto-aviso" role="alert">{errorServidor}</p>}
     {!demo && contexto.error && <p className="producto-aviso" role="alert">{contexto.error} <button type="button" onClick={contexto.recargar}>Reintentar</button></p>}

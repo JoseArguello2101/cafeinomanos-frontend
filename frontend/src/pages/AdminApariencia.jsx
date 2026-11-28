@@ -48,11 +48,7 @@ export default function AdminApariencia({ demo = false, tema, temaSitio, prefere
         <h1 id="apariencia-titulo">Apariencia del sitio</h1>
         <p>Elige el tema que verán todos los visitantes. Se guarda en el servidor, así que se mantiene al recargar y en cualquier navegador.</p>
       </header>
-      <div className="admin-demo">
-        {demo
-          ? <><strong>Modo demostración.</strong> El cambio se simula y no afecta al sitio.</>
-          : <><strong>Datos conectados.</strong> Tema actual del sitio: <strong>{nombreTema(actual)}</strong>.</>}
-      </div>
+      {demo && <div className="admin-demo"><strong>Modo demostración.</strong> El cambio se simula y no afecta al sitio.</div>}
 
       {/* Si este navegador tiene un tema personal, el administrador no ve el del sitio: se avisa y se ofrece quitarlo */}
       {preferencia && (

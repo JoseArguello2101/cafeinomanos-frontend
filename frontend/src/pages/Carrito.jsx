@@ -163,10 +163,6 @@ function Carrito() {
   return (
     <section className="compra" aria-labelledby="carrito-titulo">
       <h1 id="carrito-titulo">Tu carrito</h1>
-      <p className="compra-aviso">
-        Los productos se obtienen del carrito guardado en el backend. Al confirmar, el pedido se registra en el servidor; el pago se confirma después sin cobros en línea.
-      </p>
-
       {mensajeRetorno && !requiereRevision && (
         <p className="compra-aviso-exito" role="status">{mensajeRetorno}</p>
       )}

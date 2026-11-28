@@ -125,11 +125,7 @@ export default function AdminNotificaciones({ demo = false, tema }) {
         <h1 id="correos-titulo">Correos de compra</h1>
         <p>Revisa los correos de confirmación de cada orden y reintenta los que no llegaron. Un correo ya enviado nunca se duplica.</p>
       </header>
-      <div className="admin-demo">
-        {demo
-          ? <><strong>Modo demostración.</strong> Los datos son de ejemplo y el reintento se simula.</>
-          : <><strong>Datos conectados.</strong> El reintento vuelve a enviar el mismo correo desde el backend.</>}
-      </div>
+      {demo && <div className="admin-demo"><strong>Modo demostración.</strong> Los datos son de ejemplo y el reintento se simula.</div>}
 
       {/* Explica la diferencia entre los dos tipos de error */}
       <dl className="correos-leyenda">
