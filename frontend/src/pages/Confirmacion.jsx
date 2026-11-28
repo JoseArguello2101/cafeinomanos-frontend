@@ -25,6 +25,11 @@ function formatearFecha(fecha) {
 }
 
 function mensajeEstado(pedido, estado) {
+  // transferencia rechazada por la administración: se muestra el motivo que escribió
+  if (pedido?.comprobante?.estado_revision === 'RECHAZADO') {
+    const motivo = pedido.comprobante.motivo_rechazo ? ` Motivo: ${pedido.comprobante.motivo_rechazo}` : ''
+    return `Revisamos tu comprobante y no pudimos validar la transferencia, así que la orden se canceló.${motivo} Si transferiste, contáctanos.`
+  }
   if (estado === 'confirmada') {
     return 'El pago fue aprobado. Este resumen corresponde a la compra confirmada registrada en el sistema.'
   }
@@ -203,7 +208,8 @@ function Confirmacion() {
       )}
 
       {/* Transferencia: datos de la cuenta y comprobante (no pasa por Webpay). Tarjeta: Webpay. */}
-      {puedePagar && pedido.cliente?.metodo_pago === 'transferencia' && (
+      {/* una transferencia rechazada cancela la orden: ya no se puede subir otro comprobante */}
+      {puedePagar && pedido.cliente?.metodo_pago === 'transferencia' && pedido.estado !== 'CANCELADO' && (
         <SeccionTransferencia pedido={pedido} alActualizar={actualizado => { setPedido(actualizado); setAhora(new Date()) }} />
       )}
       {puedePagar && pedido.cliente?.metodo_pago !== 'transferencia' && <SeccionPago pedido={pedido} estado={estado} />}

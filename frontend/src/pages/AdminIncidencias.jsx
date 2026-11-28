@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import AdminNav from '../components/AdminNav'
 import { pesos } from '../productos'
 import { conciliarIncidencia, listarIncidencias, sigueAbierta } from '../services/incidencias'
+import RevisionTransferencia from '../components/RevisionTransferencia'
 import './Admin.css'
 import './AdminIncidencias.css'
 
@@ -78,6 +79,16 @@ const DEMO = [
     total: '3800.00', estado: 'PENDIENTE', creado_en: '2026-11-22T15:10:00', unidades: 1,
     pago: { estado: 'SIN_PAGO', pasarela: '', tiene_token: false },
     reserva: { estado: 'apartada' }, inventario: { estado: 'sin_movimiento', movimientos: [] },
+  },
+  {
+    id: 104, numero_pedido: 'PED-000104', cliente_nombre: 'Martina Pérez', cliente_email: 'martina@cafe.test',
+    total: '14500.00', estado: 'REVISION_REQUERIDA', creado_en: '2026-11-22T16:20:00', unidades: 1,
+    pago: { estado: 'SIN_PAGO', pasarela: '', tiene_token: false },
+    reserva: { estado: 'apartada' }, inventario: { estado: 'sin_movimiento', movimientos: [] },
+    transferencia: {
+      metodo: 'transferencia',
+      comprobante: { nombre_archivo: 'comprobante-bancoestado.png', tipo: 'image/png', tamano: 84211, subido_en: '2026-11-22T16:25:00', estado_revision: 'PENDIENTE', motivo_rechazo: '' },
+    },
   },
 ]
 
@@ -225,6 +236,18 @@ export default function AdminIncidencias({ demo = false, tema }) {
                       {movimientos.map(mov => <li key={`${mov.producto_id}-${mov.tipo}`}>{mov.tipo}: {mov.cantidad} × {mov.producto_nombre}</li>)}
                     </ul>
                   )}
+
+                  {/* Pago por transferencia: ver el comprobante y aprobarlo o rechazarlo. */}
+                  <RevisionTransferencia
+                    incidencia={incidencia}
+                    demo={demo}
+                    ocupado={conciliando !== null}
+                    alRevisar={respuesta => {
+                      const cancelada = respuesta.incidencia?.estado === 'CANCELADO'
+                      setResultados(actual => ({ ...actual, [incidencia.id]: { tono: cancelada ? 'aviso' : 'ok', titulo: 'Transferencia revisada', detalle: respuesta.mensaje } }))
+                      if (respuesta.incidencia) setIncidencias(actual => actual.map(fila => fila.id === incidencia.id ? respuesta.incidencia : fila))
+                    }}
+                  />
 
                   {/* Resultado de la última conciliación de esta orden. */}
                   <div role="status" aria-live="polite">
