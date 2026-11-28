@@ -358,3 +358,24 @@
     border: 1px solid var(--line);
     background: var(--soft);
 }
+
+.producto-estado-etiqueta {
+    font-weight: bold;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+.producto-estado-etiqueta.activo {
+    background: #d4edda;
+    color: #155724;
+}
+
+.producto-estado-etiqueta.agotado {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.producto-estado-etiqueta.inactivo {
+    background: #f8d7da;
+    color: #721c24;
+}

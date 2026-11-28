@@ -1,15 +1,26 @@
 import { Link } from 'react-router-dom'
 import empleadoDelMes from '../assets/empleado_del_mes.jpg'
+import DatosContacto from '../components/DatosContacto'
+import { useContenidos } from '../contenidos'
+import './PaginasContenido.css'
 import './QuienesSomos.css'
 
-const HISTORIA = 'Somos un e-commerce especializado en la venta de productos de importantísima procedencia cultural, próximo a un impacto social para todo el mundo. Los mejores accesorios, cafés y sobre todo la repostería más exquisita que puede existir. Nos enorgullecemos en las entregas y proceso completamente libre de cualquier amarillismo. No esperamos que seas un cliente normal, esperamos que seas parte de nuestra comunidad de Cafeinomanos y tengan un espléndido paraíso de cafeína.'
-
 function QuienesSomos() {
+  const { contenidos } = useContenidos()
+  const contenido = contenidos.quienes_somos
+  const imagen = contenido.imagen_url || empleadoDelMes
+
   return (
     <div className="quienes">
       <section className="quienes-historia" aria-labelledby="historia-titulo">
-        <h1 id="historia-titulo" className="quienes-titulo quienes-titulo-principal">NUESTRA HISTORIA</h1>
-        <p className="quienes-texto">{HISTORIA}</p>
+        <h1 id="historia-titulo" className="quienes-titulo quienes-titulo-principal">
+          {contenido.titulo}
+        </h1>
+        {contenido.subtitulo && <p className="pagina-subtitulo">{contenido.subtitulo}</p>}
+        <p className="quienes-texto">{contenido.texto}</p>
+        {contenido.texto_secundario && (
+          <p className="quienes-texto quienes-texto--secundario">{contenido.texto_secundario}</p>
+        )}
       </section>
 
       <hr className="quienes-separador" />
@@ -18,7 +29,11 @@ function QuienesSomos() {
         <h2 id="honor-titulo" className="quienes-titulo quienes-titulo-seccion">EN HONOR A</h2>
 
         <figure className="quienes-figura">
-          <img className="quienes-imagen" src={empleadoDelMes} alt="Empleado del mes" />
+          <img
+            className="quienes-imagen"
+            src={imagen}
+            alt={contenido.imagen_alt || 'Empleado del mes'}
+          />
         </figure>
       </section>
 
@@ -38,6 +53,8 @@ function QuienesSomos() {
           <li><span className="quienes-colaboradores-etiqueta">Cristóbal Garrido</span></li>
         </ul>
       </section>
+
+      <DatosContacto contenido={contenido} />
 
       <div className="quienes-cierre">
         <Link to="/catalogo" className="btn btn-primary quienes-cta">Explorar catálogo</Link>
