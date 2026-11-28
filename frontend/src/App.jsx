@@ -21,6 +21,7 @@ import AdminContenidos from './pages/AdminContenidos'
 import AdminImportar from './pages/AdminImportar'
 import AdminIncidencias from './pages/AdminIncidencias'
 import AdminNotificaciones from './pages/AdminNotificaciones'
+import AdminMensajes from './pages/AdminMensajes'
 import NoEncontrada from './pages/NoEncontrada'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
@@ -140,6 +141,9 @@ function App() {
           {/* Panel de correos de compra fallidos: solo administradores y su versión demo. */}
           <Route path="/admin/notificaciones" element={<RutaAdmin><AdminNotificaciones key={pathname} tema={tema} /></RutaAdmin>} />
           <Route path="/demo/admin/notificaciones" element={<AdminNotificaciones key={pathname} demo tema={tema} />} />
+          {/* Buzón del formulario de contacto (solo administradores) y su versión demo. */}
+          <Route path="/admin/mensajes" element={<RutaAdmin><AdminMensajes key={pathname} tema={tema} /></RutaAdmin>} />
+          <Route path="/demo/admin/mensajes" element={<AdminMensajes key={pathname} demo tema={tema} />} />
           <Route path="*" element={<NoEncontrada />} />
         </Routes>
       </main>
