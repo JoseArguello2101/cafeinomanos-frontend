@@ -5,15 +5,16 @@ import { imagenPorProducto, imagenSegura, pesos } from '../productos'
 import './CarritoFlotante.css'
 
 // Páginas donde el cliente elige qué comprar: ahí el carrito lo acompaña al desplazarse.
+// Inicio también, porque muestra productos destacados con su botón "Añadir al carro".
 function esPaginaDeCompra(ruta) {
-  return ruta === '/catalogo' || ruta.startsWith('/producto/')
+  return ruta === '/' || ruta === '/catalogo' || ruta.startsWith('/producto/')
 }
 
 // Cuántas líneas se muestran en el panel antes de resumir el resto.
 const MAX_LINEAS = 4
 
 /**
- * Carrito flotante en la esquina inferior derecha del catálogo y del detalle de producto.
+ * Carrito flotante en la esquina inferior derecha de Inicio, el catálogo y el detalle de producto.
  * Se queda fijo mientras el cliente baja por la página, para ver su carrito sin volver arriba.
  * Al tocarlo se abre un panel con los productos, el total y los botones para ir al carrito o pagar.
  * No aparece para administradores (no pueden comprar) ni con el carrito vacío.
