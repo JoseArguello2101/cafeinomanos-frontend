@@ -48,7 +48,7 @@ function QuienesSomos() {
           <li><span className="quienes-colaboradores-etiqueta">Patricio Chaug</span></li>
           <li><span className="quienes-colaboradores-etiqueta">Gabriel Moreno</span></li>
           <li><span className="quienes-colaboradores-etiqueta">Brandon Valdés</span></li>
-          <li><span className="quienes-colaboradores-etiqueta">José Argüelo</span></li>
+          <li><span className="quienes-colaboradores-etiqueta">José Argüello</span></li>
           <li><span className="quienes-colaboradores-etiqueta">Javiera Fuentealba</span></li>
           <li><span className="quienes-colaboradores-etiqueta">Cristóbal Garrido</span></li>
         </ul>
