@@ -181,22 +181,32 @@ async function recorrer(nombre) {
     await esperarRuta(/^\/carrito/)
     await buscar('button, a', '^Continuar al pago$', 15000)
   })
-  await paso('Sin sesión: elegir cómo continuar (invitado, iniciar sesión o seguir comprando)', async () => {
+  await paso('Sin sesión: el carrito pide iniciar sesión para pagar (sin compra como invitado)', async () => {
     await clic('button', '^Continuar al pago$')
-    await buscar('h2', 'Cómo quieres continuar')
-    await buscar('button, a', 'como invitado')
-    await (await buscar('h2', 'Cómo quieres continuar')).evaluate(e => e.scrollIntoView({ block: 'start' }))
+    await buscar('h2', 'Inicia sesión para pagar')
+    const panel = await pagina.$eval('.opciones-pago', e => e.innerText)
+    if (/invitado/i.test(panel)) throw new Error('el panel todavía ofrece comprar como invitado')
+    await pagina.$eval('.opciones-pago', e => e.scrollIntoView({ block: 'center' }))
   })
-  await paso('Pago como invitado: datos de entrega con transferencia', async () => {
-    await clic('button', 'como invitado')
+  await paso('Iniciar sesión desde el panel y volver al carrito', async () => {
+    await clic('.opciones-pago button', '^Iniciar sesión')
+    await esperarRuta(/^\/login/)
+    await escribir('#email', cuenta.email)
+    await escribir('#password', cuenta.password)
+    await clic('button[type="submit"]', 'Iniciar sesión')
+    await esperarRuta(/^\/carrito/)
+    // el carrito armado sin sesión se mantiene al entrar
+    await pagina.waitForFunction(() => /Carrito, [1-9]/.test(document.querySelector('.nav-carrito')?.getAttribute('aria-label') || ''), { timeout: 10000 })
+    await buscar('a, button', '^Continuar al pago$', 15000)
+  })
+  await paso('Cliente con sesión: datos de entrega con transferencia', async () => {
+    await clic('a, button', '^Continuar al pago$', 15000)
     await esperarRuta(/^\/pago$/)
     await buscar('button', '^Confirmar pedido$', 15000)
-    await escribir('input[name="nombre"]', 'Invitada Compatibilidad')
-    await escribir('input[name="correo"]', 'invitada.compat@prueba.test')
     await escribir('input[name="direccion"]', 'Av. Siempre Viva 742')
     await elegirPrimera('select[name="comuna"]')
     await pagina.select('select[name="metodo_pago"]', 'transferencia')
-    await (await buscar('p', 'como invitado')).evaluate(e => e.scrollIntoView({ block: 'center' }))
+    await pagina.$eval('select[name="metodo_pago"]', e => e.scrollIntoView({ block: 'center' }))
   })
   await paso('Orden por transferencia: datos de la cuenta (sin pasar por Webpay)', async () => {
     await clic('button', '^Confirmar pedido$')
@@ -215,17 +225,10 @@ async function recorrer(nombre) {
     await buscar('h1', 'verificando tu pago')
     await pagina.$eval('.seccion-transferencia-recibido', e => e.scrollIntoView({ block: 'center' }))
   })
-  await paso('Iniciar sesión como cliente', async () => {
-    await pagina.goto(BASE + '/login')
-    await escribir('#email', cuenta.email)
-    await escribir('#password', cuenta.password)
-    await clic('button[type="submit"]', 'Iniciar sesión')
-    await pagina.waitForFunction(() => !location.pathname.startsWith('/login'), { timeout: 10000 })
-  })
   await paso('Cliente con sesión: datos de entrega con tarjeta y confirmar', async () => {
     await agregarDesdeCatalogo()
     await pagina.goto(BASE + '/carrito')
-    await clic('a', '^Continuar al pago$', 15000)
+    await clic('a, button', '^Continuar al pago$', 15000)
     await esperarRuta(/^\/pago$/)
     await buscar('button', '^Confirmar pedido$', 15000)
     await escribir('input[name="direccion"]', 'Av. Siempre Viva 742')
@@ -305,8 +308,10 @@ async function recorrer(nombre) {
     ['Usuarios', /^\/admin$/, 'table'],
     ['Productos', /^\/admin\/productos$/, 'form'],
     ['Contenidos', /^\/admin\/contenidos$/, 'form'],
+    ['Buzón', /^\/admin\/mensajes$/, '.buzon-contenido'],
     ['Incidencias de compra', /^\/admin\/incidencias$/, '.admin-lista'],
     ['Correos', /^\/admin\/notificaciones$/, '.admin-lista'],
+    ['Apariencia', /^\/admin\/apariencia$/, '.apariencia-admin'],
   ]) {
     await paso(`Panel admin: ${seccion}`, async () => {
       await clic('nav.admin-secciones a', `^${seccion}$`)
