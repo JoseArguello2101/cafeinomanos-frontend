@@ -16,15 +16,13 @@ const TIPOS_IMAGEN = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 const LIMITE_IMAGEN = 5 * 1024 * 1024
 const PAGINA_INICIAL = PAGINAS_CONTENIDO[0].clave
 
-export default function AdminContenidos({ demo = false, tema = 'claro' }) {
-  const [cuenta] = useState(() => JSON.parse(localStorage.getItem('usuario') || '{}'))
+export default function AdminContenidos({ tema = 'claro' }) {
   const { recargar } = useContenidos() || {}
-  const demostracion = demo || cuenta.demo === true
   const [pagina, setPagina] = useState(PAGINA_INICIAL)
   const [contenidos, setContenidos] = useState(contenidosIniciales)
   const [datos, setDatos] = useState(() => normalizarContenido({}, PAGINA_INICIAL))
   const [archivo, setArchivo] = useState(null)
-  const [cargando, setCargando] = useState(!demostracion)
+  const [cargando, setCargando] = useState(true)
   const [guardando, setGuardando] = useState(false)
   const [errores, setErrores] = useState({})
   const [mensaje, setMensaje] = useState('')
@@ -40,7 +38,6 @@ export default function AdminContenidos({ demo = false, tema = 'claro' }) {
   }
 
   useEffect(() => {
-    if (demostracion) return undefined
     const controlador = new AbortController()
     listarContenidos(controlador.signal)
       .then(datos => {
@@ -51,7 +48,7 @@ export default function AdminContenidos({ demo = false, tema = 'claro' }) {
       .catch(error => { if (error.name !== 'AbortError') setErrorServidor(error.message) })
       .finally(() => { if (!controlador.signal.aborted) setCargando(false) })
     return () => controlador.abort()
-  }, [demostracion])
+  }, [])
 
   const vistaPreviaArchivo = useMemo(
     () => archivo ? URL.createObjectURL(archivo) : '',
@@ -129,16 +126,11 @@ export default function AdminContenidos({ demo = false, tema = 'claro' }) {
     setMensaje('')
     setErrorServidor('')
     try {
-      let guardado
-      if (demostracion) {
-        guardado = { ...datos, imagen_url: archivo ? URL.createObjectURL(archivo) : datos.imagen_url }
-      } else {
-        guardado = await guardarContenido(pagina, { ...datos, imagen: archivo })
-      }
+      const guardado = await guardarContenido(pagina, { ...datos, imagen: archivo })
       setContenidos(actual => ({ ...actual, [pagina]: guardado }))
       cargarEnFormulario(guardado, pagina)
-      setMensaje(`Contenido de ${paginaActual.nombre} guardado${demostracion ? ' en la demostración' : ''}.`)
-      if (!demostracion) recargar?.()
+      setMensaje(`Contenido de ${paginaActual.nombre} guardado.`)
+      recargar?.()
     } catch (error) {
       setErrorServidor(error.message)
     } finally {
@@ -154,8 +146,6 @@ export default function AdminContenidos({ demo = false, tema = 'claro' }) {
         <h1 id="contenidos-titulo">Gestión de contenidos</h1>
         <p>Edita los textos, las imágenes y los datos de contacto que se muestran en las páginas públicas.</p>
       </header>
-      {demostracion && <div className="admin-demo"><strong>Modo demostración.</strong> Los cambios solo se ven en esta vista y se restablecen al recargar. Para guardar contenidos reales, inicia sesión con un administrador del backend.</div>}
-
       <div className="contenido-barra">
         <div>
           <label className="form-label" htmlFor="contenido-pagina">Página a editar</label>

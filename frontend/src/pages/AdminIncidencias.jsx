@@ -60,49 +60,6 @@ function resultadoDeConciliacion(conciliacion) {
   return { ...base, detalle }
 }
 
-// Datos de ejemplo para /demo/admin/incidencias (sin backend).
-const DEMO = [
-  {
-    id: 101, numero_pedido: 'PED-000101', cliente_nombre: 'Camila Rojas', cliente_email: 'camila@cafe.test',
-    total: '15200.00', estado: 'PENDIENTE', creado_en: '2026-11-22T14:05:00', unidades: 4,
-    pago: { estado: 'INICIADO', pasarela: 'webpay plus', tiene_token: true },
-    reserva: { estado: 'apartada' }, inventario: { estado: 'sin_movimiento', movimientos: [] },
-  },
-  {
-    id: 102, numero_pedido: 'PED-000102', cliente_nombre: 'Diego Muñoz', cliente_email: 'diego@cafe.test',
-    total: '7600.00', estado: 'CONFIRMACION_PENDIENTE', creado_en: '2026-11-22T12:40:00', unidades: 2,
-    pago: { estado: 'AUTORIZADO', pasarela: 'webpay plus', tiene_token: true },
-    reserva: { estado: 'liberada' }, inventario: { estado: 'devuelto', movimientos: [] },
-  },
-  {
-    id: 103, numero_pedido: 'PED-000103', cliente_nombre: 'Valentina Soto', cliente_email: 'valentina@cafe.test',
-    total: '3800.00', estado: 'PENDIENTE', creado_en: '2026-11-22T15:10:00', unidades: 1,
-    pago: { estado: 'SIN_PAGO', pasarela: '', tiene_token: false },
-    reserva: { estado: 'apartada' }, inventario: { estado: 'sin_movimiento', movimientos: [] },
-  },
-  {
-    id: 104, numero_pedido: 'PED-000104', cliente_nombre: 'Martina Pérez', cliente_email: 'martina@cafe.test',
-    total: '14500.00', estado: 'REVISION_REQUERIDA', creado_en: '2026-11-22T16:20:00', unidades: 1,
-    pago: { estado: 'SIN_PAGO', pasarela: '', tiene_token: false },
-    reserva: { estado: 'apartada' }, inventario: { estado: 'sin_movimiento', movimientos: [] },
-    transferencia: {
-      metodo: 'transferencia',
-      comprobante: { nombre_archivo: 'comprobante-bancoestado.png', tipo: 'image/png', tamano: 84211, subido_en: '2026-11-22T16:25:00', estado_revision: 'PENDIENTE', motivo_rechazo: '' },
-    },
-  },
-]
-
-// Resultado simulado de la conciliación en modo demostración.
-function conciliarDemo(incidencia) {
-  if (incidencia.pago.estado === 'INICIADO') {
-    return {
-      conciliacion: { accion: 'completado', motivo: 'Pago confirmado por la pasarela.' },
-      incidencia: { ...incidencia, estado: 'PAGADO', pago: { ...incidencia.pago, estado: 'AUTORIZADO' }, reserva: { estado: 'liberada' } },
-    }
-  }
-  return { conciliacion: { accion: 'en_espera', motivo: 'Operación dentro de la ventana de espera.' }, incidencia }
-}
-
 const fecha = new Intl.DateTimeFormat('es-CL', { dateStyle: 'short', timeStyle: 'short' })
 
 /** Insignia de estado: ícono + texto, con un estilo de borde distinto por tono. */
@@ -119,9 +76,9 @@ function Insignia({ titulo, valor }) {
   )
 }
 
-export default function AdminIncidencias({ demo = false, tema }) {
-  const [incidencias, setIncidencias] = useState(demo ? DEMO : [])
-  const [cargando, setCargando] = useState(!demo)
+export default function AdminIncidencias({ tema }) {
+  const [incidencias, setIncidencias] = useState([])
+  const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   // id de la orden que se está conciliando y resultado de la última conciliación por orden
   const [conciliando, setConciliando] = useState(null)
@@ -130,18 +87,13 @@ export default function AdminIncidencias({ demo = false, tema }) {
   const enCurso = useRef(false)
 
   const cargar = useCallback(signal => {
-    if (demo) {
-      setIncidencias(DEMO)
-      setResultados({})
-      return
-    }
     setCargando(true)
     setError('')
     listarIncidencias(signal)
       .then(lista => { setIncidencias(lista); setResultados({}) })
       .catch(problema => { if (problema.name !== 'AbortError') setError(problema.message) })
       .finally(() => { if (!signal?.aborted) setCargando(false) })
-  }, [demo])
+  }, [])
 
   // Al entrar a la sección se consulta el backend.
   useEffect(() => {
@@ -156,7 +108,7 @@ export default function AdminIncidencias({ demo = false, tema }) {
     enCurso.current = true
     setConciliando(incidencia.id)
     try {
-      const respuesta = demo ? conciliarDemo(incidencia) : await conciliarIncidencia(incidencia.id)
+      const respuesta = await conciliarIncidencia(incidencia.id)
       setResultados(actual => ({ ...actual, [incidencia.id]: resultadoDeConciliacion(respuesta.conciliacion) }))
       if (respuesta.incidencia) {
         setIncidencias(actual => actual.map(fila => fila.id === incidencia.id ? respuesta.incidencia : fila))
@@ -179,8 +131,6 @@ export default function AdminIncidencias({ demo = false, tema }) {
         <h1 id="incidencias-titulo">Incidencias de compra</h1>
         <p>Órdenes pendientes o en revisión con el estado de su pago, reserva y movimiento de inventario. Solicita una nueva conciliación para cerrarlas.</p>
       </header>
-      {demo && <div className="admin-demo"><strong>Modo demostración.</strong> Los datos son de ejemplo y la conciliación se simula.</div>}
-
       <div className="admin-lista">
         <div className="admin-lista-titulo">
           <h2>Órdenes por revisar</h2>
@@ -236,7 +186,6 @@ export default function AdminIncidencias({ demo = false, tema }) {
                   {/* Pago por transferencia: ver el comprobante y aprobarlo o rechazarlo. */}
                   <RevisionTransferencia
                     incidencia={incidencia}
-                    demo={demo}
                     ocupado={conciliando !== null}
                     alRevisar={respuesta => {
                       const cancelada = respuesta.incidencia?.estado === 'CANCELADO'

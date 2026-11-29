@@ -10,7 +10,7 @@ const formatoFecha = new Intl.DateTimeFormat('es-CL', {
  * Modal administrativo para ajustar el stock físico de un producto (RF-19)
  * sin requerir edición de ficha ni imágenes, mostrando su historial de cambios.
  */
-export default function ModalAjusteStock({ producto, demo = false, onGuardado, onCerrar }) {
+export default function ModalAjusteStock({ producto, onGuardado, onCerrar }) {
     const dialogoRef = useRef(null)
     const [nuevoStock, setNuevoStock] = useState(() => String(producto.stock ?? 0))
     const [motivo, setMotivo] = useState('')
@@ -18,13 +18,12 @@ export default function ModalAjusteStock({ producto, demo = false, onGuardado, o
     const [errorServidor, setErrorServidor] = useState('')
     const [guardando, setGuardando] = useState(false)
     const [historial, setHistorial] = useState([])
-    const [cargandoHistorial, setCargandoHistorial] = useState(!demo)
+    const [cargandoHistorial, setCargandoHistorial] = useState(true)
 
     useEffect(() => {
         const dialogo = dialogoRef.current
         if (dialogo && !dialogo.open) dialogo.showModal()
 
-        if (demo) return undefined
         const controlador = new AbortController()
         obtenerHistorialStock(producto.id, controlador.signal)
             .then(setHistorial)
@@ -33,7 +32,7 @@ export default function ModalAjusteStock({ producto, demo = false, onGuardado, o
                 if (!controlador.signal.aborted) setCargandoHistorial(false)
             })
         return () => controlador.abort()
-    }, [producto.id, demo])
+    }, [producto.id])
 
     async function enviar(evento) {
         evento.preventDefault()
@@ -56,23 +55,8 @@ export default function ModalAjusteStock({ producto, demo = false, onGuardado, o
         setErrorServidor('')
         setGuardando(true)
         try {
-            if (demo) {
-                onGuardado({
-                    producto: {
-                        id: producto.id,
-                        nombre: producto.nombre,
-                        stock_anterior: producto.stock,
-                        stock_nuevo: valorEntero,
-                        stock_reservado: reservado,
-                        stock_disponible: Math.max(0, valorEntero - reservado),
-                        disponible: valorEntero > 0,
-                    },
-                    message: `Stock de '${producto.nombre}' actualizado a ${valorEntero} en la demostración.`,
-                })
-            } else {
-                const respuesta = await ajustarStockProducto(producto.id, valorEntero, motivo)
-                onGuardado(respuesta)
-            }
+            const respuesta = await ajustarStockProducto(producto.id, valorEntero, motivo)
+            onGuardado(respuesta)
             dialogoRef.current?.close()
         } catch (error) {
             setErrorServidor(error.message || 'No se pudo ajustar el stock.')

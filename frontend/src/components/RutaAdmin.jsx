@@ -5,7 +5,7 @@ import { solicitar, limpiarSesion } from '../api'
 function estadoInicial() {
   const usuario = JSON.parse(localStorage.getItem('usuario'))
   const token = localStorage.getItem('token')
-  return !token || !usuario?.es_admin || usuario?.demo ? 'denegado' : 'verificando'
+  return !token || !usuario?.es_admin ? 'denegado' : 'verificando'
 }
 
 /** Verifica contra el backend que la sesión admin siga siendo válida. */

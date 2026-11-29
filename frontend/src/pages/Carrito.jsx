@@ -9,13 +9,13 @@ import {
   obtenerCarrito,
 } from '../services/carrito'
 import { EVENTO_PRODUCTOS } from '../services/productos'
-import { activarModoInvitado } from '../services/pedido'
 import './Carrito.css'
 
 /**
- * Panel que aparece al ir a pagar sin sesión iniciada: el cliente elige cómo seguir.
- * - Continuar como invitado: paga sin cuenta; solo se pide un correo para enviarle la información.
- * - Iniciar sesión: entra con su cuenta y vuelve directo al pago.
+ * Panel que aparece al ir a pagar sin sesión iniciada. Pagar exige una cuenta de cliente
+ * (RB-01 y RF-27), así que el cliente elige cómo seguir:
+ * - Iniciar sesión: entra con su cuenta y vuelve a su carrito para continuar al pago.
+ * - Crear cuenta: se registra y vuelve a su carrito.
  * - Seguir comprando: vuelve al catálogo.
  */
 function OpcionesPago({ alCerrar }) {
@@ -25,28 +25,24 @@ function OpcionesPago({ alCerrar }) {
   // al abrir, el foco pasa al panel para que el lector de pantalla lo anuncie
   useEffect(() => { titulo.current?.focus() }, [])
 
-  function comoInvitado() {
-    activarModoInvitado()
-    navigate('/pago')
-  }
-
-  function iniciarSesion() {
-    guardarRutaRetorno('/pago')
-    navigate('/login', { state: { desde: '/pago' } })
+  // después de iniciar sesión o registrarse, el cliente vuelve al carrito (RB-02 y RF-08)
+  function ir(ruta) {
+    guardarRutaRetorno('/carrito')
+    navigate(ruta, { state: { desde: '/carrito' } })
   }
 
   return (
     <div className="compra-tarjeta opciones-pago" role="region" aria-labelledby="opciones-pago-titulo">
-      <h2 id="opciones-pago-titulo" tabIndex={-1} ref={titulo}>¿Cómo quieres continuar?</h2>
-      <p className="opciones-pago-texto">No iniciaste sesión. Puedes pagar sin crear una cuenta.</p>
+      <h2 id="opciones-pago-titulo" tabIndex={-1} ref={titulo}>Inicia sesión para pagar</h2>
+      <p className="opciones-pago-texto">Para pagar necesitas una cuenta de cliente. Tu carrito se mantiene al entrar.</p>
       <div className="opciones-pago-lista">
-        <button type="button" className="opciones-pago-opcion opciones-pago-opcion--principal" onClick={comoInvitado}>
-          <strong>Continuar con el pago como invitado</strong>
-          <span>Sin cuenta. Solo te pediremos un correo para enviarte la información de tu compra.</span>
-        </button>
-        <button type="button" className="opciones-pago-opcion" onClick={iniciarSesion}>
+        <button type="button" className="opciones-pago-opcion opciones-pago-opcion--principal" onClick={() => ir('/login')}>
           <strong>Iniciar sesión</strong>
-          <span>Usa tu cuenta para guardar la compra en tu historial.</span>
+          <span>Entra con tu cuenta y vuelve a tu carrito para pagar.</span>
+        </button>
+        <button type="button" className="opciones-pago-opcion" onClick={() => ir('/registro')}>
+          <strong>Crear cuenta</strong>
+          <span>Regístrate en un momento y continúa con tu compra.</span>
         </button>
         <Link to="/catalogo" className="opciones-pago-opcion">
           <strong>Seguir comprando</strong>
@@ -275,7 +271,7 @@ function Carrito() {
             ) : autenticado ? (
               <Link to="/pago">Continuar al pago</Link>
             ) : (
-              // sin sesión: primero se elige entre invitado, iniciar sesión o seguir comprando
+              // sin sesión: se ofrece iniciar sesión, crear una cuenta o seguir comprando
               <button type="button" onClick={() => setMostrarOpciones(true)} aria-expanded={mostrarOpciones}>
                 Continuar al pago
               </button>
