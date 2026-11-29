@@ -128,9 +128,27 @@
   background: var(--nav-hover);
 }
 
-.site-shell .nav-saludo {
+/* saludo del cliente: etiqueta suave, no parece un botón */
+.site-shell .site-nav .nav-saludo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 230px;
+  padding: 6px 14px;
+  background: var(--nav-activo);
+  border-color: transparent;
+  font-weight: 400;
   cursor: default;
-  padding-inline: 4px;
+}
+
+.site-shell .nav-saludo-texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.site-shell .nav-saludo strong {
+  font-weight: 700;
 }
 
 .site-shell .nav-auth {
