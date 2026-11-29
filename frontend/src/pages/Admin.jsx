@@ -11,29 +11,15 @@ function normalizar(usuario, cuenta) {
   }
 }
 
-function iniciales(demo) {
-  const cuenta = demo ? {} : JSON.parse(localStorage.getItem('usuario') || '{}')
-  return [
-    { id: 'yo', nombre: cuenta.nombre || 'Admin1', apellido: cuenta.apellido || 'Demo', email: cuenta.email || 'admin1@ejemplo.cl', admin: true, activo: true, propia: true },
-    { id: 'jose', nombre: 'José', apellido: 'Argüello', email: 'jose@ejemplo.cl', admin: false, activo: true },
-    { id: 'patricio', nombre: 'Patricio', apellido: 'Chaug', email: 'patricio@ejemplo.cl', admin: false, activo: false },
-    { id: 'javiera', nombre: 'Javiera', apellido: 'Fuentealba', email: 'javiera@ejemplo.cl', admin: false, activo: true },
-    { id: 'brandon', nombre: 'Brandon', apellido: 'Valdés', email: 'brandon@ejemplo.cl', admin: false, activo: true },
-    { id: 'gabriel', nombre: 'Gabriel', apellido: 'Moreno', email: 'gabriel@ejemplo.cl', admin: false, activo: true },
-    { id: 'cristobal', nombre: 'Cristóbal', apellido: 'Garrido', email: 'cristobal@ejemplo.cl', admin: false, activo: true },
-  ]
-}
-
-function Admin({ demo = false, tema = 'claro' }) {
+function Admin({ tema = 'claro' }) {
   const [cuenta] = useState(() => JSON.parse(localStorage.getItem('usuario') || '{}'))
-  const demostracion = demo || cuenta.demo === true
-  const [usuarios, setUsuarios] = useState(() => demostracion ? iniciales(demo) : [])
+  const [usuarios, setUsuarios] = useState([])
   const [seleccion, setSeleccion] = useState(null)
   const [datos, setDatos] = useState({ nombre: '', apellido: '', email: '', rol: 'CLIENTE' })
   const [errores, setErrores] = useState({})
   const [mensaje, setMensaje] = useState('')
   const [errorServidor, setErrorServidor] = useState('')
-  const [cargando, setCargando] = useState(!demostracion)
+  const [cargando, setCargando] = useState(true)
   const [guardando, setGuardando] = useState(false)
   const [revision, setRevision] = useState(0)
   const [modalAbierto, setModalAbierto] = useState(false)
@@ -48,7 +34,6 @@ function Admin({ demo = false, tema = 'claro' }) {
   const accion = bloquear ? 'Bloquear' : 'Reactivar'
 
   useEffect(() => {
-    if (demostracion) return
     const controller = new AbortController()
     listarUsuarios(controller.signal).then(lista => {
       setUsuarios(lista.map(usuario => normalizar(usuario, cuenta)))
@@ -59,7 +44,7 @@ function Admin({ demo = false, tema = 'claro' }) {
       if (!controller.signal.aborted) setCargando(false)
     })
     return () => controller.abort()
-  }, [demostracion, cuenta, revision])
+  }, [cuenta, revision])
 
   async function abrir(usuario, tipo, evento) {
     if (pendiente.current || (usuario?.propia && tipo !== 'consultar')) return
@@ -71,7 +56,7 @@ function Admin({ demo = false, tema = 'claro' }) {
     setErrorServidor('')
     setModalAbierto(true)
     dialogo.current.showModal()
-    if (!demostracion && tipo === 'consultar') {
+    if (tipo === 'consultar') {
       pendiente.current = true
       setGuardando(true)
       try {
@@ -99,7 +84,6 @@ function Admin({ demo = false, tema = 'claro' }) {
       if (limpios.apellido.length > 150) nuevos.apellido = 'El apellido no puede superar 150 caracteres.'
       if (limpios.email.length > 150) nuevos.email = 'El correo no puede superar 150 caracteres.'
       if (creando && !['CLIENTE', 'ADMIN'].includes(datos.rol)) nuevos.rol = 'Selecciona un rol válido.'
-      if (demostracion && usuarios.some(item => item.id !== usuario?.id && item.email.toLowerCase() === limpios.email)) nuevos.email = 'Este correo ya está registrado.'
       setErrores(nuevos)
       if (Object.keys(nuevos).length) {
         dialogo.current.querySelector(`[name="${Object.keys(nuevos)[0]}"]`)?.focus()
@@ -110,28 +94,21 @@ function Admin({ demo = false, tema = 'claro' }) {
     setGuardando(true)
     setErrorServidor('')
     try {
-      let actualizado
-      if (demostracion) {
-        actualizado = creando
-          ? { ...limpios, id: crypto.randomUUID(), admin: datos.rol === 'ADMIN', activo: false, pendiente: true, propia: false }
-          : editando ? { ...usuario, ...limpios } : { ...usuario, activo: !usuario.activo }
-      } else {
-        const payload = formulario
-          ? {
-            first_name: limpios.nombre,
-            last_name: limpios.apellido,
-            email: limpios.email,
-            ...(creando ? { rol: datos.rol, es_admin: datos.rol === 'ADMIN' } : {}),
-          }
-          : { is_active: !usuario.activo }
-        const resultado = creando ? await crearUsuario(payload) : await actualizarUsuario(usuario.id, payload)
-        actualizado = normalizar(resultado, cuenta)
-      }
+      const payload = formulario
+        ? {
+          first_name: limpios.nombre,
+          last_name: limpios.apellido,
+          email: limpios.email,
+          ...(creando ? { rol: datos.rol, es_admin: datos.rol === 'ADMIN' } : {}),
+        }
+        : { is_active: !usuario.activo }
+      const resultado = creando ? await crearUsuario(payload) : await actualizarUsuario(usuario.id, payload)
+      const actualizado = normalizar(resultado, cuenta)
       setUsuarios(actuales => creando ? [...actuales, actualizado] : actuales.map(item => item.id === usuario.id ? actualizado : item))
       setMensaje(
         creando
-          ? `${actualizado.nombre} ${actualizado.apellido}: cuenta creada pendiente de activación${demostracion ? ' en la demostración' : ' (enlace válido por 24 h)'}.`
-          : `${actualizado.nombre} ${actualizado.apellido}: ${editando ? 'datos actualizados' : actualizado.activo ? 'cuenta reactivada' : 'cuenta bloqueada'}${demostracion ? ' en la demostración' : ''}.`
+          ? `${actualizado.nombre} ${actualizado.apellido}: cuenta creada pendiente de activación (enlace válido por 24 h).`
+          : `${actualizado.nombre} ${actualizado.apellido}: ${editando ? 'datos actualizados' : actualizado.activo ? 'cuenta reactivada' : 'cuenta bloqueada'}.`
       )
       setDatos({ nombre: '', apellido: '', email: '', rol: 'CLIENTE' })
       dialogo.current.close()
@@ -147,11 +124,10 @@ function Admin({ demo = false, tema = 'claro' }) {
         <h1 id="admin-titulo">Gestión de usuarios</h1>
         <p>Administra los datos y el acceso de quienes forman parte de nuestro café.</p>
       </header>
-      {demostracion && <div className="admin-demo"><strong>Modo demostración.</strong> Datos de ejemplo: los cambios se restablecen al recargar. Para gestionar cuentas reales, inicia sesión con el correo y la contraseña de un administrador del backend.</div>}
       <div role="status" aria-live="polite">{mensaje && <p className="alert alert-success">{mensaje}</p>}</div>
       {errorServidor && !modalAbierto && <p className="alert alert-danger" role="alert">{errorServidor}</p>}
       <div className="admin-lista">
-        <div className="admin-lista-titulo"><h2>Usuarios</h2><span>{usuarios.length} cuentas · {usuarios.filter(usuario => usuario.activo).length} activas</span><div className="admin-acciones">{!demostracion && <button className="btn" disabled={cargando || guardando} onClick={() => { setCargando(true); setRevision(actual => actual + 1) }}>Actualizar lista</button>}<button className="btn admin-guardar" disabled={cargando || guardando || (!demostracion && !!errorServidor)} onClick={evento => abrir(null, 'crear', evento)}>Crear usuario</button></div></div>
+        <div className="admin-lista-titulo"><h2>Usuarios</h2><span>{usuarios.length} cuentas · {usuarios.filter(usuario => usuario.activo).length} activas</span><div className="admin-acciones"><button className="btn" disabled={cargando || guardando} onClick={() => { setCargando(true); setRevision(actual => actual + 1) }}>Actualizar lista</button><button className="btn admin-guardar" disabled={cargando || guardando || !!errorServidor} onClick={evento => abrir(null, 'crear', evento)}>Crear usuario</button></div></div>
         {cargando && <p role="status">Cargando usuarios…</p>}
         {!cargando && !usuarios.length && !errorServidor && <p>No hay usuarios registrados.</p>}
         <div className="table-responsive" role="region" aria-label="Tabla de usuarios, desplazable horizontalmente" tabIndex={0}>
@@ -191,7 +167,7 @@ function Admin({ demo = false, tema = 'claro' }) {
               {errores.rol && <div className="invalid-feedback">{errores.rol}</div>}
             </div>}
             {creando && <p className="admin-nota">La cuenta quedará pendiente de activación; el usuario definirá su contraseña mediante el enlace seguro de un solo uso (vigente 24 horas).</p>}
-          </div> : consultando ? (guardando ? <p role="status">Consultando usuario…</p> : <dl className="admin-detalle"><dt>Nombre</dt><dd>{seleccion?.usuario.nombre} {seleccion?.usuario.apellido}</dd><dt>Correo</dt><dd>{seleccion?.usuario.email}</dd><dt>Rol</dt><dd>{seleccion?.usuario.admin ? 'Administrador' : 'Cliente'}</dd><dt>Estado</dt><dd>{seleccion?.usuario.pendiente ? 'Pendiente de activación' : seleccion?.usuario.activo ? 'Activa' : 'Suspendida'}</dd>{seleccion?.usuario.fecha && <><dt>Fecha de registro</dt><dd>{seleccion.usuario.fecha}</dd></>}</dl>) : <p id="dialogo-descripcion">¿Quieres {bloquear ? 'bloquear' : 'reactivar'} la cuenta de <strong>{seleccion?.usuario.nombre} {seleccion?.usuario.apellido}</strong>? {bloquear ? 'Su estado pasará a suspendida.' : 'Su estado volverá a activa.'} {demostracion ? 'Este cambio solo afecta la demostración.' : 'Se actualizará su acceso al sistema.'}</p>}
+          </div> : consultando ? (guardando ? <p role="status">Consultando usuario…</p> : <dl className="admin-detalle"><dt>Nombre</dt><dd>{seleccion?.usuario.nombre} {seleccion?.usuario.apellido}</dd><dt>Correo</dt><dd>{seleccion?.usuario.email}</dd><dt>Rol</dt><dd>{seleccion?.usuario.admin ? 'Administrador' : 'Cliente'}</dd><dt>Estado</dt><dd>{seleccion?.usuario.pendiente ? 'Pendiente de activación' : seleccion?.usuario.activo ? 'Activa' : 'Suspendida'}</dd>{seleccion?.usuario.fecha && <><dt>Fecha de registro</dt><dd>{seleccion.usuario.fecha}</dd></>}</dl>) : <p id="dialogo-descripcion">¿Quieres {bloquear ? 'bloquear' : 'reactivar'} la cuenta de <strong>{seleccion?.usuario.nombre} {seleccion?.usuario.apellido}</strong>? {bloquear ? 'Su estado pasará a suspendida.' : 'Su estado volverá a activa.'} Se actualizará su acceso al sistema.</p>}
           <div className="admin-dialogo-acciones">
             <button type="button" disabled={guardando} className="btn btn-outline-secondary" onClick={() => dialogo.current.close()}>{consultando ? 'Cerrar' : 'Cancelar'}</button>
             {!consultando && <button type="submit" disabled={guardando} className={`btn ${formulario ? 'admin-guardar' : bloquear ? 'btn-danger' : 'btn-success'}`}>{guardando ? 'Guardando…' : creando ? 'Crear usuario' : editando ? 'Guardar cambios' : `${accion} cuenta`}</button>}

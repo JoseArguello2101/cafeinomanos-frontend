@@ -14,8 +14,8 @@ function Navbar({ tema, temaSitio, preferencia, onPreferenciaChange, onTemaSitio
   const { pathname } = useLocation()
   const retornoCompra = pathname === '/carrito' || pathname === '/pago' ? '/carrito' : undefined
   const usuario = JSON.parse(localStorage.getItem('usuario'))
-  // un administrador real (no la demo) cambia con este menú el tema predeterminado de todo el sitio
-  const esAdmin = Boolean(usuario?.es_admin && !usuario?.demo && localStorage.getItem('token'))
+  // un administrador cambia con este menú el tema predeterminado de todo el sitio
+  const esAdmin = Boolean(usuario?.es_admin && localStorage.getItem('token'))
   const [unidadesCarrito, setUnidadesCarrito] = useState(0)
   const [temasAbierto, setTemasAbierto] = useState(false)
   const [guardandoTema, setGuardandoTema] = useState(false)
@@ -94,7 +94,7 @@ function Navbar({ tema, temaSitio, preferencia, onPreferenciaChange, onTemaSitio
   async function cerrarSesion() {
     const token = localStorage.getItem('token')
     try {
-      if (token && !usuario?.demo) {
+      if (token) {
         await solicitar('/logout/', { method: 'POST' })
       }
     } catch {
@@ -125,7 +125,7 @@ function Navbar({ tema, temaSitio, preferencia, onPreferenciaChange, onTemaSitio
         {usuario ? (
           <div className="nav-auth">
             {usuario?.es_admin ? (
-              <Link to={usuario?.demo ? '/demo/admin' : '/admin'} className="btn-nav btn-nav-secundario">Panel</Link>
+              <Link to="/admin" className="btn-nav btn-nav-secundario">Panel</Link>
             ) : (
               <span className="nav-saludo" title={usuario.nombre}>
                 <svg className="nav-icono" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">

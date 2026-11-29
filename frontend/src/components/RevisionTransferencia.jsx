@@ -14,27 +14,6 @@ function formatearTamano(bytes) {
   return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
 }
 
-// Revisión simulada en modo demostración (/demo/admin/incidencias), sin backend.
-function revisarDemo(incidencia, decision, motivo) {
-  const aprobar = decision === 'aprobar'
-  return {
-    mensaje: aprobar
-      ? 'Transferencia aprobada: la orden quedó confirmada.'
-      : 'Transferencia rechazada: la orden se canceló y su stock volvió al catálogo.',
-    incidencia: {
-      ...incidencia,
-      estado: aprobar ? 'CONFIRMADO' : 'CANCELADO',
-      pago: { estado: aprobar ? 'AUTORIZADO' : 'RECHAZADO', pasarela: 'transferencia', tiene_token: false },
-      reserva: { estado: 'liberada' },
-      inventario: { estado: aprobar ? 'consolidado' : 'devuelto', movimientos: [] },
-      transferencia: {
-        ...incidencia.transferencia,
-        comprobante: { ...incidencia.transferencia.comprobante, estado_revision: aprobar ? 'APROBADO' : 'RECHAZADO', motivo_rechazo: motivo },
-      },
-    },
-  }
-}
-
 /**
  * Pago por transferencia de una orden en el panel de incidencias.
  * Muestra el comprobante que subió el cliente, permite abrirlo y decidir:
@@ -42,7 +21,7 @@ function revisarDemo(incidencia, decision, motivo) {
  * - Rechazar: pide un motivo (lo ve el cliente), cancela la orden y devuelve su stock.
  * Las dos acciones piden confirmación antes de enviarse.
  */
-function RevisionTransferencia({ incidencia, demo, ocupado, alRevisar }) {
+function RevisionTransferencia({ incidencia, ocupado, alRevisar }) {
   // null | 'aprobar' | 'rechazar': acción que se está confirmando
   const [accion, setAccion] = useState(null)
   const [motivo, setMotivo] = useState('')
@@ -65,10 +44,6 @@ function RevisionTransferencia({ incidencia, demo, ocupado, alRevisar }) {
 
   async function verComprobante() {
     setError('')
-    if (demo) {
-      setError('En modo demostración no hay archivo para mostrar.')
-      return
-    }
     // la pestaña se abre en el mismo clic (si no, el navegador la bloquea) y luego se carga el archivo
     const ventana = window.open('', '_blank')
     try {
@@ -95,9 +70,7 @@ function RevisionTransferencia({ incidencia, demo, ocupado, alRevisar }) {
     setEnviando(true)
     setError('')
     try {
-      const respuesta = demo
-        ? revisarDemo(incidencia, accion, motivo.trim())
-        : await revisarTransferencia(incidencia.id, accion, motivo.trim())
+      const respuesta = await revisarTransferencia(incidencia.id, accion, motivo.trim())
       alRevisar(respuesta)
       setAccion(null)
       setMotivo('')

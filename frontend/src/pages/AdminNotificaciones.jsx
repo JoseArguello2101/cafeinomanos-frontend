@@ -33,25 +33,11 @@ const RESULTADOS = {
   error: { tono: 'error', titulo: 'No se pudo reintentar' },
 }
 
-// Datos de ejemplo para /demo/admin/notificaciones (sin backend).
-const DEMO = [
-  { id: 1, pedido_id: 12, numero_pedido: 'PED-000012', tipo_notificacion: 'CLIENTE', destinatario: 'camila@cafe.test', estado: 'FALLIDO', intentos: 2, error: '(550, b"5.1.1 La dirección de destino no existe")', actualizado_en: '2026-11-22T14:05:00' },
-  { id: 2, pedido_id: 12, numero_pedido: 'PED-000012', tipo_notificacion: 'ADMINISTRADOR', destinatario: 'admin@paraisodelcafe.cl', estado: 'INCIERTO', intentos: 1, error: 'timed out', actualizado_en: '2026-11-22T14:05:00' },
-  { id: 3, pedido_id: 11, numero_pedido: 'PED-000011', tipo_notificacion: 'CLIENTE', destinatario: 'diego@cafe.test', estado: 'ENVIADO', intentos: 1, error: '', actualizado_en: '2026-11-22T12:40:00' },
-]
-
-// Reintento simulado en modo demostración: respeta las mismas reglas que el backend.
-function reintentarDemo(fila, confirmarIncierto) {
-  if (fila.estado === 'ENVIADO') return { resultado: 'ya_enviado', mensaje: 'El correo ya fue enviado y no se duplica.', notificacion: fila }
-  if (fila.estado === 'INCIERTO' && !confirmarIncierto) return { resultado: 'requiere_confirmacion', mensaje: 'Confirma el reintento.', notificacion: fila }
-  return { resultado: 'enviado', mensaje: 'Notificación reenviada exitosamente.', notificacion: { ...fila, estado: 'ENVIADO', intentos: fila.intentos + 1, error: '' } }
-}
-
 const fecha = new Intl.DateTimeFormat('es-CL', { dateStyle: 'short', timeStyle: 'short' })
 
-export default function AdminNotificaciones({ demo = false, tema }) {
-  const [correos, setCorreos] = useState(demo ? DEMO : [])
-  const [cargando, setCargando] = useState(!demo)
+export default function AdminNotificaciones({ tema }) {
+  const [correos, setCorreos] = useState([])
+  const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [filtro, setFiltro] = useState('revisar')
   const [reintentando, setReintentando] = useState(null)
@@ -71,9 +57,8 @@ export default function AdminNotificaciones({ demo = false, tema }) {
       .finally(() => { if (!signal?.aborted) setCargando(false) })
   }, [])
 
-  // Botón "Actualizar": muestra la carga y vuelve a consultar (en demo restablece los datos de ejemplo).
+  // Botón "Actualizar": muestra la carga y vuelve a consultar.
   function cargar() {
-    if (demo) { setCorreos(DEMO); setAviso(null); return }
     setCargando(true)
     setError('')
     pedir()
@@ -81,11 +66,10 @@ export default function AdminNotificaciones({ demo = false, tema }) {
 
   // Al entrar a la sección se consulta el backend (la carga inicial ya parte en true).
   useEffect(() => {
-    if (demo) return undefined
     const controlador = new AbortController()
     pedir(controlador.signal)
     return () => controlador.abort()
-  }, [demo, pedir])
+  }, [pedir])
 
   // Abre o cierra el diálogo de confirmación según haya un correo incierto pendiente.
   useEffect(() => {
@@ -101,7 +85,7 @@ export default function AdminNotificaciones({ demo = false, tema }) {
     setPorConfirmar(null)
     setReintentando(fila.id)
     try {
-      const respuesta = demo ? reintentarDemo(fila, confirmarIncierto) : await reintentarNotificacion(fila.id, confirmarIncierto)
+      const respuesta = await reintentarNotificacion(fila.id, confirmarIncierto)
       if (respuesta.notificacion) {
         setCorreos(actual => actual.map(correo => correo.id === fila.id ? respuesta.notificacion : correo))
       }
@@ -125,8 +109,6 @@ export default function AdminNotificaciones({ demo = false, tema }) {
         <h1 id="correos-titulo">Correos de compra</h1>
         <p>Revisa los correos de confirmación de cada orden y reintenta los que no llegaron. Un correo ya enviado nunca se duplica.</p>
       </header>
-      {demo && <div className="admin-demo"><strong>Modo demostración.</strong> Los datos son de ejemplo y el reintento se simula.</div>}
-
       {/* Explica la diferencia entre los dos tipos de error */}
       <dl className="correos-leyenda">
         {['FALLIDO', 'INCIERTO'].map(estado => (
