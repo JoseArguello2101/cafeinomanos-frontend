@@ -147,7 +147,7 @@ function Admin({ demo = false, tema = 'claro' }) {
         <h1 id="admin-titulo">Gestión de usuarios</h1>
         <p>Administra los datos y el acceso de quienes forman parte de nuestro café.</p>
       </header>
-      <div className="admin-demo">{demostracion ? <><strong>Modo demostración.</strong> Datos de ejemplo: los cambios se restablecen al recargar. Para gestionar cuentas reales, inicia sesión con el correo y la contraseña de un administrador del backend.</> : <><strong>Administración conectada.</strong> Los cambios se guardan en las cuentas del sistema.</>}</div>
+      {demostracion && <div className="admin-demo"><strong>Modo demostración.</strong> Datos de ejemplo: los cambios se restablecen al recargar. Para gestionar cuentas reales, inicia sesión con el correo y la contraseña de un administrador del backend.</div>}
       <div role="status" aria-live="polite">{mensaje && <p className="alert alert-success">{mensaje}</p>}</div>
       {errorServidor && !modalAbierto && <p className="alert alert-danger" role="alert">{errorServidor}</p>}
       <div className="admin-lista">
@@ -170,7 +170,6 @@ function Admin({ demo = false, tema = 'claro' }) {
             </tr>)}</tbody>
           </table>
         </div>
-        <p className="admin-nota">Tu cuenta no se puede editar, bloquear ni reactivar desde esta tabla.</p>
       </div>
       <dialog ref={dialogo} className="admin-dialogo" aria-labelledby="dialogo-titulo" aria-describedby={formulario || consultando ? undefined : 'dialogo-descripcion'} onCancel={evento => { if (pendiente.current) evento.preventDefault() }} onClose={() => { setModalAbierto(false); setDatos(actual => ({ ...actual, rol: 'CLIENTE' })); origen.current?.focus() }}>
         <form onSubmit={guardar} noValidate>
