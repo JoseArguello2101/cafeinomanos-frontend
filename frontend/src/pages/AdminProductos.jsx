@@ -270,7 +270,6 @@ export default function AdminProductos({ demo = false }) {
     if (!/^\d+$/.test(String(datos.precio)) || !Number.isSafeInteger(Number(datos.precio)) || Number(datos.precio) <= 0) nuevos.precio = 'Ingresa un precio entero mayor que cero, en pesos chilenos.'
     if (!editando) {
       if (!/^\d+$/.test(String(datos.stock)) || !Number.isSafeInteger(Number(datos.stock))) nuevos.stock = 'Ingresa un stock entero de cero o más unidades.'
-      if (!/^\d+$/.test(String(datos.stock_reservado)) || !Number.isSafeInteger(Number(datos.stock_reservado))) nuevos.stock_reservado = 'Ingresa un stock reservado entero de cero o más unidades.'
     }
     const imagenes = datos.imagenes.map(imagen => String(imagen || '').trim())
     imagenes.forEach((imagen, indice) => {
@@ -323,7 +322,7 @@ export default function AdminProductos({ demo = false }) {
           imagenes: producto.imagenes,
           imagenes_alt: producto.imagenes_alt,
           imagen_url: producto.imagen,
-          ...(editando ? {} : { stock: producto.stock, stock_reservado: producto.stock_reservado }),
+          ...(editando ? {} : { stock: producto.stock }),
         }
         const guardado = editando ? await actualizarProducto(editando, payload) : await crearProducto(payload)
         const item = {
