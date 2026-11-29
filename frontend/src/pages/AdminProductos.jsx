@@ -237,9 +237,10 @@ export default function AdminProductos({ demo = false }) {
     else if (datos.descripcion.trim().length > 1000) nuevos.descripcion = 'Usa como máximo 1000 caracteres.'
     if (!categorias.includes(datos.categoria)) nuevos.categoria = 'Selecciona una categoría.'
     if (!/^\d+$/.test(String(datos.precio)) || !Number.isSafeInteger(Number(datos.precio)) || Number(datos.precio) <= 0) nuevos.precio = 'Ingresa un precio entero mayor que cero, en pesos chilenos.'
-    if (!/^\d+$/.test(String(datos.stock)) || !Number.isSafeInteger(Number(datos.stock))) nuevos.stock = 'Ingresa un stock entero de cero o más unidades.'
-    if (!/^\d+$/.test(String(datos.stock_reservado)) || !Number.isSafeInteger(Number(datos.stock_reservado))) nuevos.stock_reservado = 'Ingresa un stock reservado entero de cero o más unidades.'
-
+    if (!editando) {
+      if (!/^\d+$/.test(String(datos.stock)) || !Number.isSafeInteger(Number(datos.stock))) nuevos.stock = 'Ingresa un stock entero de cero o más unidades.'
+      if (!/^\d+$/.test(String(datos.stock_reservado)) || !Number.isSafeInteger(Number(datos.stock_reservado))) nuevos.stock_reservado = 'Ingresa un stock reservado entero de cero o más unidades.'
+    }
     const imagenes = datos.imagenes.map(imagen => String(imagen || '').trim())
     imagenes.forEach((imagen, indice) => {
       if (indice >= 4 && !imagen) return
@@ -287,12 +288,11 @@ export default function AdminProductos({ demo = false }) {
           descripcion: producto.descripcion,
           categoria: producto.categoria,
           precio: producto.precio,
-          stock: producto.stock,
           moneda: producto.moneda,
-          stock_reservado: producto.stock_reservado,
           imagenes: producto.imagenes,
           imagenes_alt: producto.imagenes_alt,
           imagen_url: producto.imagen,
+          ...(editando ? {} : { stock: producto.stock, stock_reservado: producto.stock_reservado }),
         }
         const guardado = editando ? await actualizarProducto(editando, payload) : await crearProducto(payload)
         const item = {
@@ -342,9 +342,7 @@ export default function AdminProductos({ demo = false }) {
         <div className="producto-campo"><label htmlFor="producto-categoria">Categoría</label><select id="producto-categoria" name="categoria" value={datos.categoria} required aria-invalid={!!errores.categoria} aria-describedby={errores.categoria ? 'producto-error-categoria' : undefined} onChange={evento => setDatos({ ...datos, categoria: evento.target.value })}><option value="">Selecciona una categoría</option>{categorias.map(item => <option key={item}>{item}</option>)}</select><span className="producto-error" id="producto-error-categoria">{errores.categoria}</span></div>
         <div className="producto-numeros">
           {campo('precio', 'Precio (CLP)', 'number')}
-          {editando
-            ? <div className="producto-campo"><label>Stock actual</label><input type="text" value={`${datos.stock} unidades`} disabled /><small>Usa «Ajustar stock» en la lista para modificar existencias.</small></div>
-            : campo('stock', 'Stock inicial (unidades)', 'number')}
+          {!editando && campo('stock', 'Stock inicial (unidades)', 'number')}
         </div>
         <div className="producto-campo">
           <label>Imágenes del producto (4 a 6)</label>
