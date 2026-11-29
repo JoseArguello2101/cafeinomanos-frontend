@@ -77,8 +77,8 @@ export function estadoDeOrden(pedido, ahora = new Date()) {
   if (ESTADOS_PEDIDO_CONFIRMADO.includes(estadoPedido) || estadoPago === 'AUTORIZADO') return 'confirmada'
   // transferencia con comprobante subido: la administración está revisando el pago
   if (estadoPedido === 'REVISION_REQUERIDA') return 'verificando'
-  if (estadoPago === 'RECHAZADO') return 'rechazada'
-  if (estadoPedido === 'CANCELADO') return 'vencida'
+  if (estadoPago === 'RECHAZADA') return 'rechazada'
+  if (estadoPedido === 'VENCIDA') return 'vencida'
 
   const creado = aFecha(pedido?.creado_en || pedido?.fecha)
   if (creado && ahora - creado > MINUTOS_VIGENCIA_PAGO * 60 * 1000) return 'vencida'
