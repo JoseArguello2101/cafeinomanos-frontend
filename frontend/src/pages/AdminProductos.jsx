@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import AdminNav from '../components/AdminNav'
 import { useSearchParams } from 'react-router-dom'
-import { useProductos, productosIniciales, categorias, pesos, imagenPorProducto } from '../productos'
+import { useProductos, categorias, pesos, imagenPorProducto } from '../productos'
 import ModalAjusteStock from '../components/ModalAjusteStock'
 import './Admin.css'
 import './AdminProductos.css'
@@ -59,11 +59,10 @@ function paginasVisibles(actual, total) {
   return resultado
 }
 
-export default function AdminProductos({ demo = false }) {
+export default function AdminProductos() {
   const contexto = useProductos()
-  const [demoProductos, setDemoProductos] = useState(productosIniciales)
-  const productos = demo ? demoProductos : contexto.productos
-  const aplicar = demo ? setDemoProductos : contexto.setProductos
+  const productos = contexto.productos
+  const aplicar = contexto.setProductos
   const [parametros] = useSearchParams()
   const seleccionado = productos.find(producto => String(producto.id) === String(parametros.get('editar')))
   const [datos, setDatos] = useState(() => {
@@ -101,7 +100,7 @@ export default function AdminProductos({ demo = false }) {
         }
         : item
     )))
-    if (!demo) window.dispatchEvent(new Event(EVENTO_PRODUCTOS))
+    window.dispatchEvent(new Event(EVENTO_PRODUCTOS))
     setMensaje(respuesta.message || 'Stock actualizado correctamente.')
   }
   function esProductoInactivo(producto) {
@@ -119,16 +118,10 @@ export default function AdminProductos({ demo = false }) {
     setCambiandoId(producto.id)
     setErrorServidor('')
     try {
-      let nuevoEstado = activar ? (Number(producto.stock) > 0 ? 'activo' : 'agotado') : 'inactivo'
-      let nuevoDisponible = activar && Number(producto.stock) > 0
-      if (!demo) {
-        const respuesta = await cambiarEstadoProducto(producto.id, activar)
-        nuevoEstado = respuesta.producto.estado || nuevoEstado
-        nuevoDisponible = Boolean(respuesta.producto.disponible)
-        setMensaje(respuesta.message || `Producto ${activar ? 'reactivado' : 'desactivado'}.`)
-      } else {
-        setMensaje(`${producto.nombre}: producto ${activar ? 'reactivado' : 'desactivado'} en la demostración.`)
-      }
+      const respuesta = await cambiarEstadoProducto(producto.id, activar)
+      const nuevoEstado = respuesta.producto.estado || (activar ? (Number(producto.stock) > 0 ? 'activo' : 'agotado') : 'inactivo')
+      const nuevoDisponible = Boolean(respuesta.producto.disponible)
+      setMensaje(respuesta.message || `Producto ${activar ? 'reactivado' : 'desactivado'}.`)
       aplicar(actual => actual.map(item => (
         String(item.id) === String(producto.id)
           ? {
@@ -140,7 +133,7 @@ export default function AdminProductos({ demo = false }) {
           }
           : item
       )))
-      if (!demo) window.dispatchEvent(new Event(EVENTO_PRODUCTOS))
+      window.dispatchEvent(new Event(EVENTO_PRODUCTOS))
     } catch (error) {
       setErrorServidor(error.message)
     } finally {
@@ -237,7 +230,6 @@ export default function AdminProductos({ demo = false }) {
   function validarImagen(valor) {
     const texto = String(valor || '').trim()
     if (!texto) return 'Ingresa la URL de la imagen.'
-    if (demo && texto.startsWith('/')) return ''
 
     if (texto.startsWith('data:image')) {
       return 'No se admiten imágenes en Base64. Ingresa un enlace web (http o https).'
@@ -309,35 +301,30 @@ export default function AdminProductos({ demo = false }) {
     setGuardando(true)
     setErrorServidor('')
     try {
-      if (demo) {
-        aplicar(actual => editando ? actual.map(item => item.id === editando ? producto : item) : [...actual, producto])
-        setMensaje(`${producto.nombre}: producto ${editando ? 'actualizado' : 'registrado'} en la demostración.`)
-      } else {
-        const payload = {
-          nombre: producto.nombre,
-          descripcion: producto.descripcion,
-          categoria: producto.categoria,
-          precio: producto.precio,
-          moneda: producto.moneda,
-          imagenes: producto.imagenes,
-          imagenes_alt: producto.imagenes_alt,
-          imagen_url: producto.imagen,
-          ...(editando ? {} : { stock: producto.stock }),
-        }
-        const guardado = editando ? await actualizarProducto(editando, payload) : await crearProducto(payload)
-        const item = {
-          ...guardado,
-          categoria: guardado.categoria || producto.categoria,
-          imagen: guardado.imagen || producto.imagen,
-          imagenes: guardado.imagenes?.length ? guardado.imagenes : producto.imagenes,
-          imagenes_alt: guardado.imagenes_alt?.length ? guardado.imagenes_alt : producto.imagenes_alt,
-          moneda: guardado.moneda || producto.moneda,
-          stock_reservado: guardado.stock_reservado ?? producto.stock_reservado,
-        }
-
-        aplicar(actual => editando ? actual.map(elemento => elemento.id === editando ? item : elemento) : [...actual, item])
-        setMensaje(`${item.nombre}: producto ${editando ? 'actualizado' : 'registrado'} correctamente.`)
+      const payload = {
+        nombre: producto.nombre,
+        descripcion: producto.descripcion,
+        categoria: producto.categoria,
+        precio: producto.precio,
+        moneda: producto.moneda,
+        imagenes: producto.imagenes,
+        imagenes_alt: producto.imagenes_alt,
+        imagen_url: producto.imagen,
+        ...(editando ? {} : { stock: producto.stock }),
       }
+      const guardado = editando ? await actualizarProducto(editando, payload) : await crearProducto(payload)
+      const item = {
+        ...guardado,
+        categoria: guardado.categoria || producto.categoria,
+        imagen: guardado.imagen || producto.imagen,
+        imagenes: guardado.imagenes?.length ? guardado.imagenes : producto.imagenes,
+        imagenes_alt: guardado.imagenes_alt?.length ? guardado.imagenes_alt : producto.imagenes_alt,
+        moneda: guardado.moneda || producto.moneda,
+        stock_reservado: guardado.stock_reservado ?? producto.stock_reservado,
+      }
+
+      aplicar(actual => editando ? actual.map(elemento => elemento.id === editando ? item : elemento) : [...actual, item])
+      setMensaje(`${item.nombre}: producto ${editando ? 'actualizado' : 'registrado'} correctamente.`)
       setPagina(1)
       limpiar()
     } catch (error) {
@@ -376,10 +363,9 @@ export default function AdminProductos({ demo = false }) {
   return <section className="productos-admin" aria-labelledby="productos-titulo">
     <AdminNav />
     <header className="admin-cabecera"><p className="admin-etiqueta">Paraíso del Café / Administración</p><h1 id="productos-titulo">Gestión de productos</h1><p>Registra productos y mantén sus datos, precios e inventario al día.</p></header>
-    {demo && <div className="admin-demo"><strong>Modo demostración.</strong> Los cambios solo se guardan en esta vista y se restablecen al recargar o salir del panel.</div>}
     {parametros.has('editar') && !seleccionado && !contexto.cargando && <p className="producto-aviso" role="alert">El producto solicitado no existe. Puedes registrar uno nuevo.</p>}
     {errorServidor && <p className="producto-aviso" role="alert">{errorServidor}</p>}
-    {!demo && contexto.error && <p className="producto-aviso" role="alert">{contexto.error} <button type="button" onClick={contexto.recargar}>Reintentar</button></p>}
+    {contexto.error && <p className="producto-aviso" role="alert">{contexto.error} <button type="button" onClick={contexto.recargar}>Reintentar</button></p>}
     <div role="status" aria-live="polite">{mensaje && <p className="producto-aviso">{mensaje}</p>}</div>
     <div className="productos-layout">
       <form ref={formulario} className="producto-form" onSubmit={guardar} noValidate aria-labelledby="producto-form-titulo">
@@ -437,7 +423,7 @@ export default function AdminProductos({ demo = false }) {
           </div>
         </div>
         <p className="producto-ayuda productos-contador">Mostrando {filtrados.length} de {productos.length} productos · Página {paginaActual} de {totalPaginas}.</p>
-        {!demo && contexto.cargando && <p role="status">Cargando productos…</p>}
+        {contexto.cargando && <p role="status">Cargando productos…</p>}
         <div className="productos-items">
           {productosPaginados.map(producto => (
             <article className="producto-resumen" key={producto.id}>
@@ -512,7 +498,6 @@ export default function AdminProductos({ demo = false }) {
       <ModalAjusteStock
         key={productoAjuste.id}
         producto={productoAjuste}
-        demo={demo}
         onGuardado={alAjustarStock}
         onCerrar={() => setProductoAjuste(null)}
       />

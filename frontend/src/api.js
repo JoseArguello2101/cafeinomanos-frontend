@@ -56,7 +56,7 @@ export async function solicitar(ruta, {
       headers: {
         ...(enviarToken ? { Authorization: `Token ${token}` } : {}),
         ...(datos && !esFormData ? { 'Content-Type': 'application/json' } : {}),
-        // cabeceras extra de cada llamada (ej. X-Pedido-Token de una compra como invitado)
+        // cabeceras extra de cada llamada
         ...cabeceras,
       },
       ...(datos ? { body: esFormData ? datos : JSON.stringify(datos) } : {}),

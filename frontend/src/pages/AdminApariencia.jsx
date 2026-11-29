@@ -8,11 +8,9 @@ import './AdminApariencia.css'
  * Tema global del sitio: el administrador elige uno de los cuatro temas y se guarda en el backend,
  * así lo ven todos los visitantes, en cualquier navegador y al recargar.
  */
-export default function AdminApariencia({ demo = false, tema, temaSitio, preferencia, onTemaSitioChange, onPreferenciaChange }) {
+export default function AdminApariencia({ tema, temaSitio, preferencia, onTemaSitioChange, onPreferenciaChange }) {
   const [elegido, setElegido] = useState(temaSitio)
-  // en la demo el "tema del sitio" se simula solo en esta vista
-  const [temaSitioDemo, setTemaSitioDemo] = useState(temaSitio)
-  const actual = demo ? temaSitioDemo : temaSitio
+  const actual = temaSitio
   const [guardando, setGuardando] = useState(false)
   const [aviso, setAviso] = useState(null)
   // bloqueo inmediato contra doble clic
@@ -25,12 +23,8 @@ export default function AdminApariencia({ demo = false, tema, temaSitio, prefere
     setGuardando(true)
     setAviso(null)
     try {
-      if (demo) {
-        setTemaSitioDemo(elegido)
-      } else {
-        const guardado = await guardarTemaSitio(elegido)
-        onTemaSitioChange(guardado)
-      }
+      const guardado = await guardarTemaSitio(elegido)
+      onTemaSitioChange(guardado)
       setAviso({ tipo: 'ok', texto: `Tema del sitio cambiado a ${nombreTema(elegido)}. Los visitantes lo verán al cargar o recargar la página.` })
     } catch (problema) {
       setAviso({ tipo: 'error', texto: problema.message || 'No se pudo guardar el tema.' })
@@ -48,7 +42,7 @@ export default function AdminApariencia({ demo = false, tema, temaSitio, prefere
         <h1 id="apariencia-titulo">Apariencia del sitio</h1>
         <p>Elige el tema que verán todos los visitantes. Se guarda en el servidor, así que se mantiene al recargar y en cualquier navegador.</p>
       </header>
-      {demo && <div className="admin-demo"><strong>Modo demostración.</strong> El cambio se simula y no afecta al sitio.</div>}
+      <p className="admin-demo">Tema actual del sitio: <strong>{nombreTema(actual)}</strong>.</p>
 
       {/* Si este navegador tiene un tema personal, el administrador no ve el del sitio: se avisa y se ofrece quitarlo */}
       {preferencia && (
