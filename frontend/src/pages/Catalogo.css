@@ -586,8 +586,10 @@
   overflow: hidden;
 }
 
+/* La paginación puede bajar de línea: nunca debe salirse del ancho de la pantalla (F3) */
 .catalogo-paginacion {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 8px;
@@ -596,7 +598,16 @@
 
 .paginacion-numeros {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 6px;
+}
+
+/* "…" entre la primera página, las vecinas de la actual y la última */
+.paginacion-salto {
+  align-self: center;
+  padding: 0 2px;
+  color: var(--muted);
 }
 
 .paginacion-btn {
@@ -674,5 +685,20 @@
   .galeria-miniaturas li {
     width: 56px;
     height: 56px;
+  }
+}
+
+/* En celular los botones son más angostos para que "anterior 1 … 4 5 6 … 18 siguiente" quepa (F3) */
+@media (max-width: 480px) {
+  .catalogo-paginacion {
+    gap: 6px;
+  }
+
+  .paginacion-numeros {
+    gap: 4px;
+  }
+
+  .catalogo-paginacion .paginacion-btn {
+    padding: 8px 10px;
   }
 }
