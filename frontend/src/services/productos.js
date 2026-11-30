@@ -1,3 +1,4 @@
+// #Cris
 import { solicitar } from '../api'
 import { categoriaCanonica, esImagenDeRedLocal, imagenPorProducto } from '../productos'
 

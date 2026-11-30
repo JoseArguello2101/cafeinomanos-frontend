@@ -1,3 +1,4 @@
+// #Cris
 import { useSearchParams } from 'react-router-dom'
 import { leerIntentoPago } from '../services/pago'
 import { formatearPrecio } from '../services/productos'

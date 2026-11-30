@@ -1,3 +1,4 @@
+// #Cris
 import { solicitar } from '../api'
 
 /** Los cuatro temas visuales del sitio. */
