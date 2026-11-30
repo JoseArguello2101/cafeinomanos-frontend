@@ -1,3 +1,4 @@
+// #Cris
 import { Link } from 'react-router-dom'
 import { imagenPorProducto } from '../productos'
 import { formatearPrecio } from '../services/productos'

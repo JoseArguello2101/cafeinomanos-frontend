@@ -1,3 +1,4 @@
+// #Cris
 import { solicitar } from '../api'
 
 // Clave de sessionStorage donde se guarda el intento de pago en curso (para la pasarela y el retorno).

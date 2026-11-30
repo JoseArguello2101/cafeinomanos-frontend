@@ -1,3 +1,4 @@
+// #Cris
 import { solicitar } from '../api'
 
 // Valida si el enlace de activacion sigue vigente (publico, sin token de sesion).

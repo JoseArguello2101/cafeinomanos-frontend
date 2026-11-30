@@ -1,3 +1,4 @@
+// #Cris
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { confirmarActivacion, validarActivacion } from '../services/activacion'

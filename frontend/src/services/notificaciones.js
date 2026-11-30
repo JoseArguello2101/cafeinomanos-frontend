@@ -1,3 +1,4 @@
+// #Cris
 import { solicitar } from '../api'
 
 /** Lista los correos de compra registrados (cliente y administración), solo para administradores. */

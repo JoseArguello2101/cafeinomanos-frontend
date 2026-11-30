@@ -1,3 +1,4 @@
+// #Cris
 import { solicitar } from '../api'
 
 async function solicitarUsuarios(ruta, opciones = {}) {

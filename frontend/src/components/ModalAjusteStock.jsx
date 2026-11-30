@@ -1,3 +1,4 @@
+// #Cris
 import { useEffect, useRef, useState } from 'react'
 import { ajustarStockProducto, obtenerHistorialStock } from '../services/productos'
 
